@@ -15,8 +15,8 @@ import { probabilityLine, stamp } from './probabilityLine'
 import { Button } from './components/ui/button'
 import { Maximize, Minus, Plus } from 'lucide-react'
 
-const green = '#007446',
-  red = '#bd2634'
+const green = '#24876e',
+  red = '#cc5360'
 const base = { lastValueVisible: false, priceLineVisible: false }
 const keyOf = (r: Row) => stamp(r.ts)
 

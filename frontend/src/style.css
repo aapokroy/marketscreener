@@ -1,22 +1,28 @@
 @import 'tailwindcss' source('./');
 :root {
   color-scheme: light;
-  --ink: #141414;
-  --secondary: #343434;
-  --muted: #585858;
+  --ink: #191a1c;
+  --secondary: #383a3e;
+  --muted: #606369;
+  --canvas: #f1f2f4;
   --panel: #fff;
-  --shade: #f5f5f5;
-  --border: #d3d3d3;
-  --rule: #e6e6e6;
-  --up: #007446;
-  --down: #bd2634;
+  --strip: #f8f9fa;
+  --shade: #edeff1;
+  --border: #dcdfe3;
+  --rule: #e9ebee;
+  --shadow: 0 1px 2px #17191c08, 0 4px 12px -4px #17191c12;
+  --control-shadow: 0 1px 2px #17191c0d;
+  --up: #24876e;
+  --down: #cc5360;
+  --up-ink: #19745e;
+  --down-ink: #b63e4e;
   accent-color: var(--ink);
   --mono: 'IBM Plex Mono', monospace;
   font:
     14px 'Inter Variable',
     sans-serif;
   color: var(--ink);
-  background: var(--panel);
+  background: var(--canvas);
   font-synthesis: none;
 }
 body {
@@ -53,9 +59,15 @@ h2 {
   font-size: 11px;
 }
 .up {
-  color: var(--up);
+  color: var(--up-ink);
 }
 .down {
+  color: var(--down-ink);
+}
+i.up {
+  color: var(--up);
+}
+i.down {
   color: var(--down);
 }
 .neutral {
@@ -97,7 +109,8 @@ footer {
 header {
   height: 60px;
   background: var(--panel);
-  border-bottom: 1px solid var(--ink);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--control-shadow);
   padding: 0 2.4vw;
   gap: 4vw;
 }
@@ -148,6 +161,7 @@ header {
 .replay .select select {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
   padding-left: 4px;
   padding-right: 24px;
 }
@@ -208,7 +222,9 @@ main {
   font-weight: 500;
   color: var(--secondary);
   border: 1px solid var(--border);
-  border-radius: 4px;
+  border-radius: 6px;
+  background: var(--panel);
+  box-shadow: var(--control-shadow);
   padding: 7px 10px;
 }
 .analysis-filter-toggle {
@@ -229,10 +245,11 @@ main {
   padding-top: 12px;
 }
 .seg {
-  background: var(--panel);
-  border: 1px solid var(--border);
+  background: #e7e9ec;
+  border: 1px solid #191a1c0a;
   padding: 2px;
-  border-radius: 4px;
+  border-radius: 7px;
+  box-shadow: inset 0 1px 2px #17191c06;
   gap: 2px;
 }
 .seg button {
@@ -248,8 +265,10 @@ main {
   color: var(--ink);
 }
 .seg button.active {
-  color: white;
-  background: var(--ink);
+  color: var(--ink);
+  background: var(--panel);
+  box-shadow: 0 1px 3px #17191c26, inset 0 0 0 1px #17191c09;
+  font-weight: 650;
 }
 .select {
   position: relative;
@@ -268,9 +287,10 @@ textarea,
   font:
     500 12px 'Inter Variable',
     sans-serif;
-  border-radius: 4px;
+  border-radius: 6px;
   border: 1px solid var(--border);
   background: var(--panel);
+  box-shadow: var(--control-shadow);
   color: var(--secondary);
   padding: 0 10px;
   height: 34px;
@@ -302,6 +322,7 @@ select:hover,
 }
 .date input[type='datetime-local'] {
   border: none;
+  box-shadow: none;
   background: none;
   padding: 0;
   height: 29px;
@@ -314,15 +335,16 @@ select:hover,
 .replay,
 .panel {
   background: var(--panel);
-  border-radius: 4px;
+  border-radius: 10px;
   border: 1px solid var(--border);
+  box-shadow: var(--shadow);
   min-width: 0;
   overflow: hidden;
 }
 .replay {
   gap: 7px;
-  background: var(--shade);
-  border-color: var(--rule);
+  background: var(--strip);
+  box-shadow: var(--control-shadow);
   padding: 5px 12px 5px 8px;
   margin-bottom: 14px;
   color: var(--secondary);
@@ -339,12 +361,12 @@ progress {
   min-width: 30px;
   margin: 0 12px;
   height: 4px;
-  background: var(--rule);
+  background: var(--border);
   overflow: hidden;
   border-radius: 8px;
 }
 progress::-webkit-progress-bar {
-  background: var(--rule);
+  background: var(--border);
 }
 progress::-webkit-progress-value {
   background: var(--ink);
@@ -366,7 +388,8 @@ progress::-moz-progress-bar {
   padding: 0 17px;
   gap: 12px;
   min-height: 48px;
-  border-bottom: 1px solid var(--border);
+  background: linear-gradient(#fdfdfd, #f6f7f8);
+  border-bottom: 1px solid var(--rule);
   flex-wrap: wrap;
 }
 .line h2 {
@@ -412,11 +435,12 @@ progress::-moz-progress-bar {
   min-height: 0;
 }
 .legend {
+  background: var(--strip);
   padding: 10px 14px;
   gap: 10px 16px;
   flex-wrap: wrap;
   font-size: 11px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--rule);
   color: var(--secondary);
 }
 .legend button {
@@ -486,7 +510,7 @@ progress::-moz-progress-bar {
 .tag {
   font: 500 11px var(--mono);
   letter-spacing: 0.01em;
-  background: color-mix(in srgb, currentColor 7%, white);
+  background: color-mix(in srgb, currentColor 8%, white);
   padding: 3px 7px;
   border-radius: 4px;
   display: inline-block;
@@ -704,12 +728,13 @@ dialog {
   background: var(--panel);
   border: 1px solid var(--border);
   color: var(--ink);
-  border-radius: 4px;
+  border-radius: 12px;
+  box-shadow: 0 12px 48px #17191c26;
   width: min(560px, 96vw);
   margin: auto;
 }
 dialog::backdrop {
-  background: #0008;
+  background: #17191c59;
 }
 article p {
   padding: 12px 17px;
@@ -826,12 +851,25 @@ textarea {
   display: grid;
   place-items: center;
   height: 46px;
-  background: var(--shade);
-  border-radius: 2px;
+  background: var(--canvas);
+  border-radius: 5px;
   font-size: 16px;
 }
 .stats.panel {
-  border-top: 2px solid var(--ink);
+  background: linear-gradient(var(--panel), var(--strip));
+}
+.stats.panel > div {
+  border-color: var(--rule);
+}
+.summary {
+  box-shadow: 0 1px 3px #17191c09, 0 6px 18px -5px #17191c1a;
+}
+.wide > details.panel {
+  background: var(--strip);
+  box-shadow: var(--control-shadow);
+}
+.wide > details.panel[open] {
+  background: var(--panel);
 }
 .matrix span {
   color: var(--secondary);
@@ -866,15 +904,11 @@ textarea {
   }
   .outcome .tag {
     font-size: 13px;
-    border-radius: 2px;
+    border-radius: 5px;
   }
   .summary .line .muted {
     font-weight: 600;
     color: var(--ink);
-  }
-  .summary .line,
-  .wide > .line:first-child {
-    border-bottom-color: var(--ink);
   }
 }
 @media (max-width: 1050px) {

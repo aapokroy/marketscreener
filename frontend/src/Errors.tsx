@@ -58,7 +58,7 @@ function Counts({ rows, task }: { rows: Row[]; task: AnalysisTask }) {
         name: i ? 'Совпадения' : 'Ошибки',
         stack: 'n',
         data,
-        color: i ? '#007446' : '#bd2634',
+        color: i ? '#24876e' : '#cc5360',
       })),
     })
     const observer = new ResizeObserver(() => chart.resize())
