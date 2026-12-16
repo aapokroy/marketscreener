@@ -1,0 +1,176 @@
+[
+  {
+    "predicted_turn_event": "TURN_UP",
+    "predicted_turn_state": "SELL_HOLD",
+    "event_probabilities": {
+      "TURN_DOWN": 0.0,
+      "NO_TURN": 0.7558166196095373,
+      "TURN_UP": 0.2441833803904627
+    },
+    "state_probabilities": {
+      "SELL_HOLD": 0.7518944918039707,
+      "NEUTRAL": 0.2407423796662535,
+      "BUY_HOLD": 0.007363128529775785
+    },
+    "model_version": "joint-1m-v2/489fa11e2bf3d54c",
+    "event_model_version": "turn-1m-v2/489fa11e2bf3d54c",
+    "state_model_version": "1.2.0/late/direction_ols/110c744b7acc172e",
+    "feature_schema_version": "ohlcv-64x6-1m-v1.3.0",
+    "decision": null,
+    "decision_info": {
+      "score": 0.18552808708015797,
+      "threshold": 0.20610222185117466,
+      "policy": "joint-1m-p225",
+      "version": "joint-1m-p225/489fa11e2bf3d54c",
+      "reason": "below_cut",
+      "label_available_at": 1792713960000
+    },
+    "status": "OK",
+    "contractVersion": "marketscreener-mock-1m-v2",
+    "processingId": "70cd6fff260ae10b79ae2c0a715077093f5f3f1e12d64f7f03717f8328eb902d",
+    "symbol": "DEMO",
+    "timeframe": "1m",
+    "windowEndTimestamp": 1792713600000,
+    "windowCloseTimestamp": 1792713660000,
+    "generatedAt": 1792713660000,
+    "receivedAt": 1792713660000,
+    "createdAt": 1792713660000,
+    "ageFromCloseMs": 0,
+    "price": 99.2
+  },
+  {
+    "predicted_turn_event": "TURN_UP",
+    "predicted_turn_state": "SELL_HOLD",
+    "event_probabilities": {
+      "TURN_DOWN": 0.0,
+      "NO_TURN": 0.705152852592842,
+      "TURN_UP": 0.294847147407158
+    },
+    "state_probabilities": {
+      "SELL_HOLD": 0.8885261553681116,
+      "NEUTRAL": 0.11005820022968445,
+      "BUY_HOLD": 0.0014156444022038798
+    },
+    "model_version": "joint-1m-v2/489fa11e2bf3d54c",
+    "event_model_version": "turn-1m-v2/489fa11e2bf3d54c",
+    "state_model_version": "1.2.0/late/direction_ols/110c744b7acc172e",
+    "feature_schema_version": "ohlcv-64x6-1m-v1.3.0",
+    "decision": "BUY",
+    "decision_info": {
+      "score": 0.24487687964527324,
+      "threshold": 0.20610222185117466,
+      "policy": "joint-1m-p225",
+      "version": "joint-1m-p225/489fa11e2bf3d54c",
+      "reason": null,
+      "label_available_at": 1792713960000
+    },
+    "status": "OK",
+    "contractVersion": "marketscreener-mock-1m-v2",
+    "processingId": "2f5649e66cdc42d6565dd1c8aaeda91b2750e17414d81ae4419f0553b54513cd",
+    "symbol": "EXAMPLE-A",
+    "timeframe": "1m",
+    "windowEndTimestamp": 1792713600000,
+    "windowCloseTimestamp": 1792713660000,
+    "generatedAt": 1792713660000,
+    "receivedAt": 1792713660000,
+    "createdAt": 1792713660000,
+    "ageFromCloseMs": 0,
+    "price": 98.0
+  },
+  {
+    "predicted_turn_event": "TURN_DOWN",
+    "predicted_turn_state": "BUY_HOLD",
+    "event_probabilities": {
+      "TURN_DOWN": 0.28900481157885416,
+      "NO_TURN": 0.7109951884211458,
+      "TURN_UP": 0.0
+    },
+    "state_probabilities": {
+      "SELL_HOLD": 0.0018819074829316252,
+      "NEUTRAL": 0.14862591096202354,
+      "BUY_HOLD": 0.8494921815550448
+    },
+    "model_version": "joint-1m-v2/489fa11e2bf3d54c",
+    "event_model_version": "turn-1m-v2/489fa11e2bf3d54c",
+    "state_model_version": "1.2.0/late/direction_ols/110c744b7acc172e",
+    "feature_schema_version": "ohlcv-64x6-1m-v1.3.0",
+    "decision": "SELL",
+    "decision_info": {
+      "score": 0.24527027427514,
+      "threshold": 0.2322762727337646,
+      "policy": "joint-1m-p225",
+      "version": "joint-1m-p225/489fa11e2bf3d54c",
+      "reason": null,
+      "label_available_at": 1792713960000
+    },
+    "status": "OK",
+    "contractVersion": "marketscreener-mock-1m-v2",
+    "processingId": "fe3c650330558d803eb4850007b19211594f3c236d9de1ac1007701ae523fea6",
+    "symbol": "EXAMPLE-B",
+    "timeframe": "1m",
+    "windowEndTimestamp": 1792713600000,
+    "windowCloseTimestamp": 1792713660000,
+    "generatedAt": 1792713660000,
+    "receivedAt": 1792713660000,
+    "createdAt": 1792713660000,
+    "ageFromCloseMs": 0,
+    "price": 102.0
+  },
+  {
+    "predicted_turn_event": "NO_TURN",
+    "predicted_turn_state": "NEUTRAL",
+    "event_probabilities": {
+      "TURN_DOWN": 0.0,
+      "NO_TURN": 1.0,
+      "TURN_UP": 0.0
+    },
+    "state_probabilities": {
+      "SELL_HOLD": 0.1420916209232944,
+      "NEUTRAL": 0.5609422270928323,
+      "BUY_HOLD": 0.2969661519838734
+    },
+    "model_version": "joint-1m-v2/489fa11e2bf3d54c",
+    "event_model_version": "turn-1m-v2/489fa11e2bf3d54c",
+    "state_model_version": "1.2.0/late/direction_ols/110c744b7acc172e",
+    "feature_schema_version": "ohlcv-64x6-1m-v1.3.0",
+    "decision": null,
+    "decision_info": {
+      "score": null,
+      "threshold": null,
+      "policy": "joint-1m-p225",
+      "version": "joint-1m-p225/489fa11e2bf3d54c",
+      "reason": "no_turn",
+      "label_available_at": 1792713960000
+    },
+    "status": "OK",
+    "contractVersion": "marketscreener-mock-1m-v2",
+    "processingId": "c34899ab18838cbc157c58c14482eeb80739fb5a447d1576faad237db063b1bf",
+    "symbol": "EXAMPLE-C",
+    "timeframe": "1m",
+    "windowEndTimestamp": 1792713600000,
+    "windowCloseTimestamp": 1792713660000,
+    "generatedAt": 1792713660000,
+    "receivedAt": 1792713660000,
+    "createdAt": 1792713660000,
+    "ageFromCloseMs": 0,
+    "price": 100.0
+  },
+  {
+    "contractVersion": "marketscreener-mock-1m-v2",
+    "status": "SKIP",
+    "reason": "duplicate",
+    "symbol": "EXAMPLE-A"
+  },
+  {
+    "contractVersion": "marketscreener-mock-1m-v2",
+    "status": "SKIP",
+    "reason": "gap_detected",
+    "symbol": "WAIT"
+  },
+  {
+    "contractVersion": "marketscreener-mock-1m-v2",
+    "status": "ERROR",
+    "reason": "invalid_matrix",
+    "symbol": "BAD"
+  }
+]

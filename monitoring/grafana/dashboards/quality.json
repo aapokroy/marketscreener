@@ -1,0 +1,685 @@
+{
+  "uid": "ms-quality",
+  "title": "03 · Прогнозы и качество",
+  "description": "Качество по доступным меткам и частота решений. Фильтр по времени открытия последней свечи t в UTC.",
+  "editable": false,
+  "timezone": "utc",
+  "tags": [
+    "MarketScreener"
+  ],
+  "schemaVersion": 39,
+  "version": 4,
+  "refresh": "30s",
+  "time": {
+    "from": "2026-10-01T00:00:00.000Z",
+    "to": "now"
+  },
+  "timepicker": {
+    "refresh_intervals": [
+      "10s",
+      "30s",
+      "1m",
+      "5m",
+      "15m"
+    ]
+  },
+  "links": [
+    {
+      "type": "dashboards",
+      "title": "MarketScreener",
+      "tags": [
+        "MarketScreener"
+      ],
+      "asDropdown": false,
+      "keepTime": false,
+      "includeVars": false
+    }
+  ],
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Покрытие разметки · время открытия свечи UTC",
+      "description": "По каждой версии учитываются только опубликованные прогнозы. Окна SKIP и ERROR видны в журнале приёма. До подтверждения правого плеча прогноз исключён из оценки соответствующей задачи.",
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 5
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ms-postgres"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "ms-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT left(split_part(version,'/',-1),7) AS \"Версия\", count(*) AS \"Прогнозов\", count(DISTINCT symbol) AS \"Тикеров\",\n       count(event) AS \"Прогнозы Turn\", count(state) AS \"Прогнозы Direction\", count(actual_event) AS \"Метки Turn\", count(actual_state) AS \"Метки State\",\n       count(*) FILTER (WHERE actual_event IS NULL OR actual_state IS NULL) AS \"Неполная разметка\",\n       to_char(to_timestamp(max(ts)/1000.0) AT TIME ZONE 'UTC', 'YYYY-MM-DD HH24:MI') AS \"Последняя точка\"\nFROM ms_quality\nWHERE mode = ${source:sqlstring} AND ts BETWEEN ${__from} AND ${__to}\nGROUP BY version ORDER BY count(*) DESC"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "minWidth": 56
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Переломы · метрики по классам",
+      "description": "TURN ± объединяет оба знака. Ошибочный знак даёт одновременно FP и FN. NO_TURN при истинном переломе даёт FN. Если среди размеченных примеров нет ни событий, ни предсказанных переломов, event F1 равен нулю, как в офлайн-оценке.",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 15,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ms-postgres"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "ms-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH samples AS (\n  SELECT version, event AS guess, actual_event AS truth\n  FROM ms_quality WHERE mode = ${source:sqlstring} AND ts BETWEEN ${__from} AND ${__to} AND actual_event IS NOT NULL AND event IS NOT NULL\n), counts AS (\n  SELECT version, label, count(*) FILTER (WHERE truth=label) AS n,\n         count(*) FILTER (WHERE guess=label) AS p,\n         count(*) FILTER (WHERE truth=label AND guess=label) AS tp\n  FROM samples CROSS JOIN (VALUES ('TURN_DOWN'), ('NO_TURN'), ('TURN_UP')) AS labels(label)\n  GROUP BY version, label\n), metrics AS (\n  SELECT version, label, n, p, tp::numeric / GREATEST(p,1) AS prec,\n         tp::numeric / GREATEST(n,1) AS rec, 2.0 * tp / GREATEST(n+p,1) AS f1\n  FROM counts\n)\nSELECT left(split_part(version,'/',-1),7) AS \"Версия\", label AS \"Класс\", n AS \"Факт\", p AS \"Прогноз\",\n       round(prec,4) AS \"Precision\", round(rec,4) AS \"Recall\", round(f1,4) AS \"F1\"\nFROM (\n    SELECT * FROM metrics\n    UNION ALL\n    SELECT version,'TURN ±',sum(n),sum(p),sum(tp)::numeric / NULLIF(sum(p),0),\n           sum(tp)::numeric / NULLIF(sum(n),0),2.0 * sum(tp) / GREATEST(sum(n+p),1)\n    FROM counts WHERE label <> 'NO_TURN' GROUP BY version\n) AS scores\nORDER BY version, label"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "minWidth": 56
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Версия"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 82
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Класс"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Переломы · матрица ошибок",
+      "description": "По строкам — фактический класс, по столбцам — прогноз. DOWN означает TURN_DOWN, «Нет» — NO_TURN, UP — TURN_UP.",
+      "gridPos": {
+        "x": 15,
+        "y": 5,
+        "w": 9,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ms-postgres"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "ms-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT left(split_part(version,'/',-1),7) AS \"Версия\", actual_event AS \"Факт\",\n       count(*) FILTER (WHERE event='TURN_DOWN') AS \"DOWN\",\n       count(*) FILTER (WHERE event='NO_TURN') AS \"Нет\",\n       count(*) FILTER (WHERE event='TURN_UP') AS \"UP\"\nFROM ms_quality\nWHERE mode = ${source:sqlstring} AND ts BETWEEN ${__from} AND ${__to} AND actual_event IS NOT NULL AND event IS NOT NULL\nGROUP BY version, actual_event\nORDER BY version, actual_event"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "minWidth": 56
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Версия"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 82
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Факт"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 112
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Состояния · метрики по классам",
+      "description": "Макроусреднение даёт каждому из трёх классов вес 1/3. При неопределённой метрике класса для среднего берём ноль.",
+      "gridPos": {
+        "x": 0,
+        "y": 15,
+        "w": 15,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ms-postgres"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "ms-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH samples AS (\n  SELECT version, state AS guess, actual_state AS truth\n  FROM ms_quality WHERE mode = ${source:sqlstring} AND ts BETWEEN ${__from} AND ${__to} AND actual_state IS NOT NULL\n), counts AS (\n  SELECT version, label, count(*) FILTER (WHERE truth=label) AS n,\n         count(*) FILTER (WHERE guess=label) AS p,\n         count(*) FILTER (WHERE truth=label AND guess=label) AS tp\n  FROM samples CROSS JOIN (VALUES ('DOWN'), ('FLAT'), ('UP')) AS labels(label)\n  GROUP BY version, label\n), metrics AS (\n  SELECT version, label, n, p, tp::numeric / GREATEST(p,1) AS prec,\n         tp::numeric / GREATEST(n,1) AS rec, 2.0 * tp / GREATEST(n+p,1) AS f1\n  FROM counts\n)\nSELECT left(split_part(version,'/',-1),7) AS \"Версия\", label AS \"Класс\", n AS \"Факт\", p AS \"Прогноз\",\n       round(prec,4) AS \"Precision\", round(rec,4) AS \"Recall\", round(f1,4) AS \"F1\"\nFROM (\n    SELECT * FROM metrics\n    UNION ALL\n    SELECT version,'Макро',sum(n),sum(p),avg(prec),avg(rec),avg(f1)\n    FROM metrics GROUP BY version\n) AS scores\nORDER BY version, label"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "minWidth": 56
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Версия"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 82
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Класс"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 120
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Состояния · матрица ошибок",
+      "description": "По строкам — фактический класс, по столбцам — прогноз.",
+      "gridPos": {
+        "x": 15,
+        "y": 15,
+        "w": 9,
+        "h": 10
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ms-postgres"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "ms-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT left(split_part(version,'/',-1),7) AS \"Версия\", actual_state AS \"Факт\",\n       count(*) FILTER (WHERE state='DOWN') AS \"DOWN\",\n       count(*) FILTER (WHERE state='FLAT') AS \"FLAT\",\n       count(*) FILTER (WHERE state='UP') AS \"UP\"\nFROM ms_quality\nWHERE mode = ${source:sqlstring} AND ts BETWEEN ${__from} AND ${__to} AND actual_state IS NOT NULL\nGROUP BY version, actual_state\nORDER BY version, actual_state"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "minWidth": 56
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Версия"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 82
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Факт"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 112
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 6,
+      "type": "table",
+      "title": "Калибровка · вероятность и частота",
+      "description": "Для Turn проверяется вероятность любого перелома независимо от знака. Для State — вероятность выбранного класса и фактическая доля верных ответов. Ширина корзины 0,1. Верхняя граница последней включена.",
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 14,
+        "h": 9
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ms-postgres"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "ms-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH records AS (\n  SELECT version, task, confidence, hit\n  FROM ms_quality CROSS JOIN LATERAL (\n     VALUES ('Turn',event_prob,actual_event <> 'NO_TURN'), ('State',state_prob,state=actual_state)\n  ) AS s(task,confidence,hit)\n  WHERE mode = ${source:sqlstring} AND ts BETWEEN ${__from} AND ${__to} AND hit IS NOT NULL AND confidence BETWEEN 0 AND 1\n)\nSELECT left(split_part(version,'/',-1),7) AS \"Версия\", task AS \"Задача\",\n       least(9,floor(confidence*10)) / 10.0 AS \"От\", count(*) AS \"N\",\n       round(avg(confidence)::numeric,3) AS \"Средняя p\",\n       round(avg(hit::int),3) AS \"Частота\"\nFROM records\nGROUP BY version, task, least(9,floor(confidence*10))\nORDER BY version, task, 3"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "minWidth": 56
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Переломы по тикерам · 30 наиболее частых",
+      "description": "До 30 тикеров по числу уникальных размеченных минут. Все версии сравниваются на одном списке тикеров. При полном отсутствии событий и прогнозов события F1 равен нулю.",
+      "gridPos": {
+        "x": 14,
+        "y": 25,
+        "w": 10,
+        "h": 9
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ms-postgres"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "ms-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH confirmed AS (\n  SELECT version, symbol, ts, event, actual_event\n  FROM ms_quality WHERE mode = ${source:sqlstring} AND ts BETWEEN ${__from} AND ${__to} AND actual_event IS NOT NULL AND event IS NOT NULL\n), busiest AS (\n  SELECT symbol, count(DISTINCT ts) AS eligible\n  FROM confirmed GROUP BY symbol ORDER BY eligible DESC, symbol LIMIT 30\n)\nSELECT left(split_part(version,'/',-1),7) AS \"Версия\", symbol AS \"Тикер\", count(*) AS \"N\",\n       count(*) FILTER (WHERE actual_event <> 'NO_TURN') AS \"Переломы\",\n       round(2.0 * count(*) FILTER (WHERE actual_event=event AND event <> 'NO_TURN')\n           / GREATEST(count(*) FILTER (WHERE actual_event <> 'NO_TURN') + count(*) FILTER (WHERE event <> 'NO_TURN'),1),4) AS \"Event F1\"\nFROM confirmed JOIN busiest USING (symbol)\nGROUP BY version, symbol, eligible ORDER BY eligible DESC, symbol, version"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "minWidth": 56
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "N"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 56
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Решения · частота сигналов на минуте t",
+      "description": "Фильтр по минуте t последней свечи. Доля сигналов — число BUY и SELL среди всех окон с версией модели решений. NONE включает пропуски с истёкшим горизонтом. Метка перелома для подсчёта частот не нужна.",
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 5
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ms-postgres"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "ms-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH counts AS (\n  SELECT version, decision_version, count(*) FILTER (WHERE decision_reason IS NULL OR decision_reason IN ('no_turn','below_cut')) AS n, count(*) FILTER (WHERE decision_reason='zero_atr') AS missing,\n         count(*) FILTER (WHERE decision_reason IS NULL AND decision = 'BUY') AS buys,\n         count(*) FILTER (WHERE decision_reason IS NULL AND decision = 'SELL') AS sells,\n         count(*) FILTER (WHERE decision_reason = 'expired_horizon') AS expired\n  FROM ms_secondary\n  WHERE mode = ${source:sqlstring} AND ts BETWEEN ${__from} AND ${__to}\n    AND decision_version IS NOT NULL\n  GROUP BY version, decision_version\n)\nSELECT substr(split_part(version,'/',-1),1,7) AS \"Основная\",\n       substr(split_part(decision_version,'/',-1),1,7) AS \"Решения\", missing AS \"ATR = 0\",\n       n AS \"Окон\", buys AS \"BUY\", sells AS \"SELL\", n-buys-sells AS \"NONE\",\n       expired AS \"Просрочено\", round(100.0 * (buys+sells) / NULLIF(n,0),2) AS \"Сигналы, %\"\nFROM counts ORDER BY version, decision_version"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "minWidth": 56
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Решения · качество на минуте t",
+      "description": "Только своевременные прогнозы с известным фактом на минуте t. NONE учитывает отсутствие перелома и отказ по порогу. В строке BUY + SELL в TP входят только совпадения направления. Ошибка знака даёт FP и FN. Пустая точность означает, что класс не предсказывался.",
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 24,
+        "h": 8
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ms-postgres"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "ms-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "WITH samples AS MATERIALIZED (\n  SELECT version, decision_version, decision AS guess, actual_decision AS truth\n  FROM ms_decision_quality\n  WHERE mode = ${source:sqlstring} AND ts BETWEEN ${__from} AND ${__to}\n), classes(label) AS (VALUES ('BUY'), ('SELL'), ('NONE')),\ncounts AS (\n  SELECT version, decision_version, label, count(*) AS scored,\n         count(*) FILTER (WHERE truth=label) AS actual,\n         count(*) FILTER (WHERE guess=label) AS predicted,\n         count(*) FILTER (WHERE truth=label AND guess=label) AS hits\n  FROM samples CROSS JOIN classes GROUP BY version, decision_version, label\n), totals AS (\n  SELECT * FROM counts\n  UNION ALL\n  SELECT version, decision_version, 'BUY + SELL', max(scored), sum(actual), sum(predicted), sum(hits)\n  FROM counts WHERE label <> 'NONE' GROUP BY version, decision_version\n)\nSELECT substr(split_part(version,'/',-1),1,7) AS \"Основная\",\n       substr(split_part(decision_version,'/',-1),1,7) AS \"Решения\",\n       label AS \"Класс\", scored AS \"Оценено\", actual AS \"Факт\", predicted AS \"Прогноз\", hits AS \"TP\",\n       round(1.0 * hits / NULLIF(predicted,0),4) AS \"Precision\",\n       round(1.0 * hits / NULLIF(actual,0),4) AS \"Recall\",\n       coalesce(round(2.0 * hits / NULLIF(actual+predicted,0),4),0) AS \"F1\"\nFROM totals ORDER BY version, decision_version,\n  CASE label WHEN 'BUY + SELL' THEN 0 WHEN 'BUY' THEN 1 WHEN 'SELL' THEN 2 ELSE 3 END"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "minWidth": 56
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Класс"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 116
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "TP"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    }
+  ],
+  "templating": {
+    "list": [
+      {
+        "type": "custom",
+        "name": "source",
+        "label": "Источник",
+        "query": "demo,api",
+        "current": {
+          "text": "demo",
+          "value": "demo"
+        },
+        "options": [
+          {
+            "text": "demo",
+            "value": "demo",
+            "selected": true
+          },
+          {
+            "text": "api",
+            "value": "api",
+            "selected": false
+          }
+        ],
+        "includeAll": false,
+        "multi": false,
+        "hide": 0,
+        "skipUrlSync": false
+      }
+    ]
+  }
+}

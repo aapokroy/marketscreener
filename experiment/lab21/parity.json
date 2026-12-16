@@ -1,0 +1,20 @@
+{
+  "early": {
+    "n": 1275773,
+    "alarms": 499863,
+    "hits": 116504,
+    "decisions": 89533,
+    "joint_hits": 20329,
+    "checked": 62,
+    "version": "8dd01b6fd2a18216"
+  },
+  "late": {
+    "n": 1955670,
+    "alarms": 713239,
+    "hits": 169390,
+    "decisions": 101381,
+    "joint_hits": 24345,
+    "checked": 91,
+    "version": "664054e0453d47b8"
+  }
+}

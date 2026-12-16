@@ -1,0 +1,42 @@
+{
+  "5m": {
+    "full": 1635290,
+    "incomplete": 2119,
+    "longest": 2654,
+    "nonoverlap_69": 22567,
+    "symbols": 243,
+    "sha256": "0f1477f54458aa430fef5f918bb5dd49893dc387c721640f99e8b517963fddf7"
+  },
+  "15m": {
+    "full": 543756,
+    "incomplete": 2109,
+    "longest": 884,
+    "nonoverlap_69": 6805,
+    "symbols": 243,
+    "sha256": "08face171374bb9668a8476a56f682c1b471b256f0145c7d8f53bc49bd1e1378"
+  },
+  "1h": {
+    "full": 134885,
+    "incomplete": 1627,
+    "longest": 221,
+    "nonoverlap_69": 1298,
+    "symbols": 243,
+    "sha256": "89e424a952d144e3cb638d494cb8fbd382b2bf2892e036da034b9e5b59f4a902"
+  },
+  "4h": {
+    "full": 32584,
+    "incomplete": 1567,
+    "longest": 55,
+    "nonoverlap_69": 0,
+    "symbols": 243,
+    "sha256": "7ba82fcd69a3dd6d64013bc7c5b177e2ea111b09a77b16d7d46002a865624b65"
+  },
+  "1D": {
+    "full": 4431,
+    "incomplete": 1267,
+    "longest": 9,
+    "nonoverlap_69": 0,
+    "symbols": 242,
+    "sha256": "82a0521ebb5c0250f212837a6bbe85996903cad78092a1fa21c299ba50130c8a"
+  }
+}

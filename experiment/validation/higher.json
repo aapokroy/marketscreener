@@ -1,0 +1,82 @@
+{
+  "5m": {
+    "status": "OK",
+    "available": 1793145600000,
+    "versions": {
+      "direction": "6dda90a17fc3de7e",
+      "turn": "e8fcb8f1e3710486"
+    },
+    "direction": [
+      0.2623031091538683,
+      0.5302038436081552,
+      0.20749304723797654
+    ],
+    "turn": [
+      0.0007137469250792056,
+      0.9987386327335976,
+      0.0005476203413231267
+    ],
+    "state": "NEUTRAL",
+    "event": "NO_TURN",
+    "cold_ms": 8.78,
+    "verified_bins": 64
+  },
+  "15m": {
+    "status": "OK",
+    "available": 1793145600000,
+    "versions": {
+      "direction": "2038982cdfcbd19c",
+      "turn": "6a6762eda49a6d17"
+    },
+    "direction": [
+      0.026678311179729915,
+      0.4440765642911294,
+      0.5292451245291406
+    ],
+    "turn": [
+      0.0012852692225628782,
+      0.9985294780902586,
+      0.0001852526871784614
+    ],
+    "state": "BUY_HOLD",
+    "event": "NO_TURN",
+    "cold_ms": 8.84,
+    "verified_bins": 64
+  },
+  "1h": {
+    "status": "OK",
+    "available": 1793145600000,
+    "versions": {
+      "direction": "6771e7c84a4733c0",
+      "turn": "49268d999837a33c"
+    },
+    "direction": [
+      0.02743878742248032,
+      0.45969751291652555,
+      0.5128636996609942
+    ],
+    "turn": [
+      0.31641715575260726,
+      0.6832507451469452,
+      0.0003320991004474912
+    ],
+    "state": "BUY_HOLD",
+    "event": "TURN_DOWN",
+    "cold_ms": 11.92,
+    "verified_bins": 64
+  },
+  "4h": {
+    "status": "WARMUP",
+    "reason": "insufficient_history_or_gap",
+    "required": 64,
+    "cold_ms": 3.8,
+    "verified_bins": 18
+  },
+  "1D": {
+    "status": "WARMUP",
+    "reason": "insufficient_history_or_gap",
+    "required": 64,
+    "cold_ms": 3.67,
+    "verified_bins": 3
+  }
+}

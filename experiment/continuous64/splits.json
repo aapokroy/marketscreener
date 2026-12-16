@@ -1,0 +1,54 @@
+{
+  "early": {
+    "train": {
+      "direction": 2253749,
+      "turn": 2245256,
+      "new_history": 87003,
+      "new_future": 6905,
+      "first": 1790812800000,
+      "last": 1791503940000
+    },
+    "validation": {
+      "direction": 903850,
+      "turn": 896529,
+      "new_history": 26712,
+      "new_future": 2120,
+      "first": 1791504000000,
+      "last": 1791763140000
+    },
+    "test": {
+      "direction": 1278999,
+      "turn": 1275773,
+      "new_history": 43029,
+      "new_future": 3415,
+      "first": 1791763200000,
+      "last": 1792108740000
+    }
+  },
+  "late": {
+    "train": {
+      "direction": 4465411,
+      "turn": 4446286,
+      "new_history": 183442,
+      "new_future": 14555,
+      "first": 1790812800000,
+      "last": 1792108740000
+    },
+    "validation": {
+      "direction": 1603305,
+      "turn": 1596927,
+      "new_history": 56912,
+      "new_future": 4520,
+      "first": 1792195200000,
+      "last": 1792627140000
+    },
+    "test": {
+      "direction": 1963102,
+      "turn": 1955670,
+      "new_history": 74151,
+      "new_future": 5885,
+      "first": 1792627200000,
+      "last": 1793145540000
+    }
+  }
+}

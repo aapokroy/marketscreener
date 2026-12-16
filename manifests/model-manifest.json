@@ -1,0 +1,100 @@
+{
+  "release": "MarketScreener-2.4.0",
+  "model_version": "joint-1m-v2/489fa11e2bf3d54c",
+  "schema": "ohlcv-64x6-1m-v1.3.0",
+  "label_version": "1.2.1",
+  "output_contract": "marketscreener-mock-1m-v2",
+  "source": "2dc781c40f51b64fedfb1b9418c3a4cc7fb9a46b54ffb13cec27254eeb743a96",
+  "splits_october_utc": {
+    "train": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "validation": [
+      17,
+      18,
+      19,
+      20,
+      21
+    ],
+    "test": [
+      22,
+      23,
+      24,
+      25,
+      26,
+      27
+    ]
+  },
+  "timeframe": "1m",
+  "horizon": 0,
+  "event": {
+    "version": "turn-1m-v2/489fa11e2bf3d54c",
+    "classes": [
+      "TURN_DOWN",
+      "NO_TURN",
+      "TURN_UP"
+    ],
+    "cut": 0.18151455989513518,
+    "estimator": "experiment/delivery/late_candidate.cbm",
+    "gate": "signals64.extra.side",
+    "unavailable": "zero_atr"
+  },
+  "state": {
+    "version": "1.2.0/late/direction_ols/110c744b7acc172e",
+    "classes": [
+      "SELL_HOLD",
+      "NEUTRAL",
+      "BUY_HOLD"
+    ],
+    "flat_weight": 0.9,
+    "margin": 0.03,
+    "estimator": "experiment/continuous64/late_direction_ols.cbm",
+    "internal_to_public": {
+      "DOWN": "SELL_HOLD",
+      "FLAT": "NEUTRAL",
+      "UP": "BUY_HOLD"
+    }
+  },
+  "files": {
+    "configs/holdout.json": "1ea53571e61452c33a212386171255dbe05f30f63a239fcd9232eed497789695",
+    "experiment/feature-schema.json": "91b7ba2e7f1c5cfb31dc85f9651200c1ec9dc260d0a0f5f26aa44126be9802b3",
+    "manifests/feature-schema.json": "266c477504625c951efa7568c8ca09ae624a4fc62db4c67b1a64e2ea8e3c5155",
+    "manifests/label-definition.json": "f98252a27dd51f89178630d6438fa1df48d88046ccf5d80b070d08d861bbbd7e",
+    "manifests/dataset-manifest.json": "7bcda6c0af3187af492b34f4ccd242bc166ebad0ad57e9094147a6cee47ae872",
+    "experiment/continuous64/late_direction_ols.cbm": "77d02e83b28e7ce56b9ca061248f2c44b99fd7c7b56c0a5dc9714dd113438c08",
+    "experiment/continuous64/late_direction_ols.json": "3b4461f0d4e977e05c5dd83ce7994b5bf266791fb726fa27008e2d8cd3a603e4",
+    "experiment/continuous64/late_policy.json": "38f145750c5eca1e8887c544b407e345e6a2f8051e7e70f3788a96de52274507",
+    "experiment/continuous64/late_stability.json": "03461f2ed0858e2f78098f8b86f832ee0986e250e484a3e30d27925207b2d396",
+    "experiment/delivery/late_candidate.cbm": "844578de53ed18031d4e26166a29b6c83b4d49c2054e281985752fe8ee24bd8c",
+    "experiment/delivery/late_candidate.json": "3ae9f9a3a3b7f51454b77f08093fa1aad594526230772d6c43c4c31183af2f8d",
+    "manifests/service-model.json": "4d851fb1947aca8507e996a1f1dfff943d330907e4489cdfd3ce4a261eabe952",
+    "experiment/lab21/late_select_joint.cbm": "aaf865f9844c332e33ec633d410a61db37998fad110e9f3a630c5d7652889e89",
+    "experiment/continuous64/late_turn_0.cbm": "f65b5b5cca882bb31c3ce61e1cd9b7f64522e8fb650fa23a02a4ccec23c0e20f",
+    "experiment/continuous64/late_turn_0.json": "3ef54c7f70de2142f6c43cf32efa85401c244bfbbe6d64174fbcc223f80dda9e"
+  },
+  "base_version": "joint-1m-v1/781c3ee0bade0fa6",
+  "decision": {
+    "estimator": "experiment/lab21/late_select_joint.cbm",
+    "version": "joint-1m-p225/489fa11e2bf3d54c",
+    "cuts": {
+      "BUY": 0.20610222185117466,
+      "SELL": 0.2322762727337646
+    },
+    "horizon_minutes": 5,
+    "validation_precision_lower_bound": 0.225
+  }
+}

@@ -1,0 +1,236 @@
+{
+  "1": {
+    "ready": 261731,
+    "cross": 0,
+    "anchors": 261721,
+    "original": 260766,
+    "new_history": 0,
+    "new_future": 955,
+    "turn": 261008
+  },
+  "2": {
+    "ready": 277644,
+    "cross": 12033,
+    "anchors": 277639,
+    "original": 264641,
+    "new_history": 12033,
+    "new_future": 965,
+    "turn": 277207
+  },
+  "3": {
+    "ready": 279121,
+    "cross": 12159,
+    "anchors": 279116,
+    "original": 265982,
+    "new_history": 12159,
+    "new_future": 975,
+    "turn": 276580
+  },
+  "4": {
+    "ready": 282133,
+    "cross": 12285,
+    "anchors": 282123,
+    "original": 268858,
+    "new_history": 12285,
+    "new_future": 980,
+    "turn": 280270
+  },
+  "5": {
+    "ready": 285371,
+    "cross": 12348,
+    "anchors": 285366,
+    "original": 272023,
+    "new_history": 12348,
+    "new_future": 995,
+    "turn": 284843
+  },
+  "6": {
+    "ready": 277297,
+    "cross": 12537,
+    "anchors": 276272,
+    "original": 262725,
+    "new_history": 12537,
+    "new_future": 1010,
+    "turn": 275400
+  },
+  "7": {
+    "ready": 294542,
+    "cross": 12726,
+    "anchors": 294532,
+    "original": 280781,
+    "new_history": 12726,
+    "new_future": 1025,
+    "turn": 293738
+  },
+  "8": {
+    "ready": 298020,
+    "cross": 12915,
+    "anchors": 298015,
+    "original": 284065,
+    "new_history": 12915,
+    "new_future": 1035,
+    "turn": 297245
+  },
+  "9": {
+    "ready": 303161,
+    "cross": 13090,
+    "anchors": 303146,
+    "original": 289001,
+    "new_history": 13090,
+    "new_future": 1055,
+    "turn": 302519
+  },
+  "10": {
+    "ready": 305100,
+    "cross": 13293,
+    "anchors": 305070,
+    "original": 290712,
+    "new_history": 13293,
+    "new_future": 1065,
+    "turn": 302004
+  },
+  "11": {
+    "ready": 309804,
+    "cross": 13419,
+    "anchors": 309804,
+    "original": 295305,
+    "new_history": 13419,
+    "new_future": 1080,
+    "turn": 306166
+  },
+  "12": {
+    "ready": 320588,
+    "cross": 13608,
+    "anchors": 320568,
+    "original": 305835,
+    "new_history": 13608,
+    "new_future": 1125,
+    "turn": 319451
+  },
+  "13": {
+    "ready": 329130,
+    "cross": 14175,
+    "anchors": 329120,
+    "original": 313800,
+    "new_history": 14175,
+    "new_future": 1145,
+    "turn": 328444
+  },
+  "14": {
+    "ready": 318944,
+    "cross": 14427,
+    "anchors": 318099,
+    "original": 302527,
+    "new_history": 14427,
+    "new_future": 1145,
+    "turn": 317002
+  },
+  "15": {
+    "ready": 326240,
+    "cross": 14427,
+    "anchors": 324820,
+    "original": 310393,
+    "new_history": 14427,
+    "new_future": 0,
+    "turn": 324409
+  },
+  "17": {
+    "ready": 311672,
+    "cross": 0,
+    "anchors": 311667,
+    "original": 310537,
+    "new_history": 0,
+    "new_future": 1130,
+    "turn": 309659
+  },
+  "18": {
+    "ready": 326453,
+    "cross": 14203,
+    "anchors": 326448,
+    "original": 311115,
+    "new_history": 14198,
+    "new_future": 1135,
+    "turn": 324864
+  },
+  "19": {
+    "ready": 309469,
+    "cross": 14301,
+    "anchors": 308269,
+    "original": 292843,
+    "new_history": 14301,
+    "new_future": 1125,
+    "turn": 307496
+  },
+  "20": {
+    "ready": 325377,
+    "cross": 14175,
+    "anchors": 325377,
+    "original": 310072,
+    "new_history": 14175,
+    "new_future": 1130,
+    "turn": 324571
+  },
+  "21": {
+    "ready": 332714,
+    "cross": 14238,
+    "anchors": 332704,
+    "original": 317306,
+    "new_history": 14238,
+    "new_future": 1160,
+    "turn": 331492
+  },
+  "22": {
+    "ready": 323257,
+    "cross": 14616,
+    "anchors": 322222,
+    "original": 306436,
+    "new_history": 14616,
+    "new_future": 1170,
+    "turn": 321509
+  },
+  "23": {
+    "ready": 328832,
+    "cross": 14742,
+    "anchors": 328197,
+    "original": 312285,
+    "new_history": 14742,
+    "new_future": 1170,
+    "turn": 327574
+  },
+  "24": {
+    "ready": 309213,
+    "cross": 14742,
+    "anchors": 306853,
+    "original": 290931,
+    "new_history": 14742,
+    "new_future": 1180,
+    "turn": 305156
+  },
+  "25": {
+    "ready": 339840,
+    "cross": 14868,
+    "anchors": 339840,
+    "original": 323792,
+    "new_history": 14868,
+    "new_future": 1180,
+    "turn": 337248
+  },
+  "26": {
+    "ready": 340794,
+    "cross": 14868,
+    "anchors": 340769,
+    "original": 324716,
+    "new_history": 14868,
+    "new_future": 1185,
+    "turn": 339954
+  },
+  "27": {
+    "ready": 341047,
+    "cross": 14931,
+    "anchors": 339837,
+    "original": 324906,
+    "new_history": 14931,
+    "new_future": 0,
+    "turn": 338768
+  }
+}

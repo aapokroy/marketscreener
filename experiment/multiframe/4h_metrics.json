@@ -1,0 +1,46 @@
+{
+  "early": {
+    "counts": {
+      "train": {
+        "n": 0,
+        "turn": 0,
+        "unique_times": 0,
+        "disjoint": 0
+      },
+      "validation": {
+        "n": 0,
+        "turn": 0,
+        "unique_times": 0,
+        "disjoint": 0
+      },
+      "test": {
+        "n": 0,
+        "turn": 0,
+        "unique_times": 0,
+        "disjoint": 0
+      }
+    }
+  },
+  "late": {
+    "counts": {
+      "train": {
+        "n": 0,
+        "turn": 0,
+        "unique_times": 0,
+        "disjoint": 0
+      },
+      "validation": {
+        "n": 0,
+        "turn": 0,
+        "unique_times": 0,
+        "disjoint": 0
+      },
+      "test": {
+        "n": 0,
+        "turn": 0,
+        "unique_times": 0,
+        "disjoint": 0
+      }
+    }
+  }
+}

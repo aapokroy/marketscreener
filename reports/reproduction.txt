@@ -1,0 +1,16 @@
+prepare.py 34.23 seconds
+audit_rd.py 9.4 seconds
+continuous_data.py 21.52 seconds
+fit late direction_ols (4465411, 43)
+late direction_ols seconds 35.6
+fit late turn_0 (2375169, 70)
+late turn_0 seconds 12.1
+late aligned turn (2375169, 59)
+late joint (514250, 3)
+late {'cut': 0.18151455989513518, 'windows': 1596927, 'alarms': 559909, 'events': 173151, 'hits': 131269, 'precision': 0.23444702621318822, 'recall': 0.7581186363347598, 'f1': 0.3581398521267018, 'false_per_1000': 268.41552556879554}
+workflow.py 109.76 seconds
+manifest_service.py 0.46 seconds
+late {'n': 1963102, 'eligible': 1955670, 'direction': 0.5946078413546076, 'turn_event_f1': 0.364030799250553, 'turn_precision_events': 0.23624803730806357, 'turn_recall_events': 0.7928948832035595, 'turn_hits': 171075, 'turn_alarms': 724133, 'turn_events': 215760, 'joint_event_f1': 0.1468527931618744, 'joint_precision_events': 0.24873995173979468, 'joint_recall_events': 0.10417949898637133, 'joint_hits': 17421, 'joint_alarms': 70037, 'joint_events': 167221}
+audit_final.py 14.04 seconds
+OK joint-1m-v2/7d04036475060d8e SELL_HOLD
+smoke.py 7.59 seconds

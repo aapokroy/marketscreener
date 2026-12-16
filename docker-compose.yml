@@ -1,0 +1,152 @@
+x-app: &app
+  image: marketscreener-local:${MS_IMAGE_TAG:-2.4.0}
+  pull_policy: never
+  init: true
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  tmpfs: ["/tmp:size=256m,mode=1777"]
+  pids_limit: 128
+  logging: &logs
+    driver: local
+    options: {max-size: 10m, max-file: "3"}
+
+x-runtime: &runtime
+  MS_MODE: ${MS_MODE:-minimal}
+  MS_DATABASE_URL: ${MS_DATABASE_URL:-sqlite:////data/market.db}
+  MS_MAX_DELAY_MS: "${MS_MAX_DELAY_MS:-300000}"
+
+services:
+  api:
+    <<: *app
+    build: .
+    environment: *runtime
+    volumes:
+      - application:/data
+    ports:
+      - "127.0.0.1:${MS_API_PORT:-8000}:8000"
+    depends_on:
+      postgres: {condition: service_healthy, required: false}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready', timeout=5).close()"]
+      interval: 10s
+      timeout: 7s
+      retries: 12
+      start_period: 60s
+      start_interval: 3s
+
+  postgres:
+    profiles: [demo, full, testing]
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *logs
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: market
+      POSTGRES_PASSWORD: ${MS_ADMIN_PASSWORD:-}
+      MS_POSTGRES_PASSWORD: ${MS_POSTGRES_PASSWORD:-}
+      MS_DASHBOARD_PASSWORD: ${MS_DASHBOARD_PASSWORD:-}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./deployment/stack/init.sql:/docker-entrypoint-initdb.d/10-access.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "market", "-d", "market"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  collector:
+    <<: *app
+    profiles: [demo, full, testing]
+    command: ["python", "-m", "stack.collector"]
+    environment:
+      MS_MODE: ${MS_MODE:-minimal}
+      MS_API_URL: http://api:8000
+    depends_on:
+      api: {condition: service_healthy}
+
+  evaluator:
+    <<: *app
+    profiles: [demo, full, testing]
+    command: ["python", "-m", "stack.evaluator"]
+    environment: *runtime
+    depends_on:
+      api: {condition: service_healthy}
+
+  prometheus:
+    profiles: [full, testing]
+    image: prom/prometheus:v3.5.0
+    restart: unless-stopped
+    logging: *logs
+    ports:
+      - "127.0.0.1:${MS_PROMETHEUS_PORT:-9090}:9090"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=512MB
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - timeseries:/prometheus
+
+  grafana:
+    profiles: [full, testing]
+    image: grafana/grafana:12.2.0
+    restart: unless-stopped
+    logging: *logs
+    ports:
+      - "127.0.0.1:${MS_GRAFANA_PORT:-3000}:3000"
+    environment:
+      MS_DASHBOARD_PASSWORD: ${MS_DASHBOARD_PASSWORD:-}
+      GF_SECURITY_DISABLE_INITIAL_ADMIN_CREATION: "true"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/marketscreener/service.json
+    volumes:
+      - grafana:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/marketscreener:ro
+    depends_on:
+      api: {condition: service_healthy}
+      prometheus: {condition: service_started}
+
+  locust:
+    profiles: [testing]
+    image: locustio/locust:2.37.14
+    environment:
+      MS_LOAD_SCENARIO: ${MS_LOAD_SCENARIO:-isolated}
+      MS_MAX_DELAY_MS: "${MS_MAX_DELAY_MS:-300000}"
+      PYTHONPATH: /test
+    logging: *logs
+    cpus: 1.0
+    mem_limit: 384m
+    command:
+      - -f
+      - /test/locustfile.py
+      - --headless
+      - --host=http://api:8000
+      - --users=1
+      - --spawn-rate=1
+      - --run-time=${MS_LOAD_DURATION:-90s}
+      - --stop-timeout=30
+      - --only-summary
+      - --exit-code-on-error=1
+    volumes:
+      - ./loadtest/locustfile.py:/test/locustfile.py:ro
+      - ./loadtest/ms_windows.py:/test/ms_windows.py:ro
+      - ./experiment/delivery/mock/request.json:/test/request.json:ro
+    depends_on:
+      api: {condition: service_healthy}
+      prometheus: {condition: service_started}
+
+volumes:
+  application:
+  database:
+  timeseries:
+  grafana:

@@ -1,0 +1,26 @@
+[project]
+name = "marketscreener"
+version = "2.4.0"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+  "numpy==1.26.4","pandas==2.3.3","catboost==1.2.10","matplotlib==3.10.9","scikit-learn==1.7.2",
+  "fastapi>=0.115,<1", "uvicorn>=0.34,<1", "httpx>=0.28,<1", "pydantic>=2.10,<3",
+  "sqlalchemy>=2.0,<2.1", "alembic>=1.14,<2", "psycopg[binary]>=3.2,<4",
+  "prometheus-client>=0.21,<1", "structlog>=25,<27"
+]
+
+[dependency-groups]
+dev = ["pytest>=8,<10","ruff>=0.11", "playwright>=1.51,<2"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 108
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

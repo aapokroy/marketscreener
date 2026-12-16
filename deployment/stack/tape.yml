@@ -1,0 +1,11 @@
+services:
+  api:
+    environment:
+      MS_TAPE: /data/demo.json
+    volumes:
+      - type: bind
+        source: ${MS_TAPE_FILE:?Set MS_TAPE_FILE to the absolute path to the recorded JSON}
+        target: /data/demo.json
+        read_only: true
+        bind:
+          create_host_path: false

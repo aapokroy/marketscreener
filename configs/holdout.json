@@ -1,0 +1,16 @@
+{
+  "version": "1.0",
+  "role": "prospective, proposed, no observations yet",
+  "start_utc": "2026-12-17T00:00:00Z",
+  "stop_exclusive_utc": "2026-12-24T00:00:00Z",
+  "model_version": "joint-1m-v1/781c3ee0bade0fa6",
+  "label_version": "1.2.1",
+  "feature_schema_version": "ohlcv-64x6-1m-v1.3.0",
+  "event_metric": "same-minute, same-sign event F1, exclude ATR=0",
+  "direction_metric": "macro F1 over all three classes",
+  "support": [-63, 5],
+  "stride_minutes": 1,
+  "universe": "all supplied symbols, no filling, days must be represented",
+  "rd": false,
+  "retune": false
+}

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MarketScreener · Выбор порогов Decision</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f3f5f9;color:#192943;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1080px;margin:0 auto;padding:32px 24px}
+h1,h2,p{margin:0}h1{font-size:30px;letter-spacing:-.7px}h2{font-size:18px}
+small,label,.note{font-size:13px;color:#52637a}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.kicker{color:#4a48af;letter-spacing:1.2px;font-size:12px;font-weight:700}
+nav{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0}
+label{display:grid;gap:4px;flex:auto}
+select{font:inherit;font-size:15px;font-weight:550;color:#182847;background:white;border:1px solid #bac5d7;border-radius:8px;padding:9px}
+section,details{background:white;border:1px solid #dce3ed;border-radius:12px;padding:19px 22px;margin:12px 0}
+summary{font-weight:600;cursor:pointer}summary+p,details p{margin-top:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.stats div{display:grid;gap:3px}.stats b{font-size:25px}
+.narrow{display:none}.scroll{overflow:auto}table{width:100%;white-space:nowrap;border-collapse:collapse;font-size:14px}
+th,td{text-align:right;padding:7px 9px;border-top:1px solid #e4eaf1}
+th{font-size:12px;color:#596a82;font-weight:500}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+.hi{background:#efefff;font-weight:600} .warn{color:#a84100;font-weight:bold}
+svg{width:100%;display:block;margin:6px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:12px}
+.tag{display:inline-block;font-size:13px;font-weight:600}
+.legend{font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+#method{color:#4a48af;font-size:14px;font-weight:600}
+#comparison{margin:7px 0 14px}.note{margin-top:10px}
+@media(max-width:690px){#sides{display:none}.narrow{display:block}main{padding:16px 10px}h1{font-size:23px}nav{gap:8px}section,details{padding:13px}.stats{grid-template-columns:1fr 1fr}.stats b{font-size:21px}.pair{grid-template-columns:1fr;gap:4px}table{font-size:13px}th,td{padding:7px 5px}}
+</style>
+<main>
+<header><div class="kicker">MARKETSCREENER / 1M</div><small>Валидация · Октябрь 2026 · UTC</small></header>
+<h1>Выбор порогов Decision</h1>
+<p>Попадание требует точного разворота и смещения цены в его сторону минимум на 1 ATR через пять минут.</p>
+<nav>
+<label>Период Decision<select id="fold"><option value="late">20–21 октября</option><option value="early">11 октября</option></select></label>
+<label>Минимум precision для каждой стороны<select id="minimum"></select></label>
+<label>Нижняя граница 95%<select id="bound"><option value="lower">Для отдельного порога</option><option value="family">С поправкой на перебор</option></select></label>
+</nav>
+<section aria-live="polite">
+<header><h2 id="title"></h2><strong id="method"></strong></header>
+<div class="stats" id="stats"></div>
+<div class="scroll" id="sides"></div><div class="narrow" id="sideSmall"></div>
+<p class="note" id="sample"></p>
+</section>
+<section>
+<header><h2>Precision и recall</h2><div class="legend"><b style="color:#087c76">BUY</b><b style="color:#b44538">SELL</b><span>Пунктир — минимум для нижней границы</span></div></header>
+<div class="pair" id="curves"></div>
+<p class="note">По горизонтали — recall, по вертикали — наблюдаемый precision. Точки показывают выбранные пороги на графике победителя. Для читаемости кривые начинаются с recall 0,1%. События, пропущенные Turn, остаются в знаменателе recall.</p>
+</section>
+<section>
+<h2>Что даёт обучаемая модель</h2>
+<p id="comparison"></p>
+<div class="scroll" id="methods"></div>
+<p class="note">Прямое правило умножает оценку Turn на вероятность совпадающего направления. Обратное использует противоположное направление. Turn отдельно служит ориентиром и не участвует в выборе. Нулевой recall возможен при полном воздержании.</p>
+</section>
+<details><summary>Как меняется результат при другом минимуме</summary><div class="scroll" id="compare"></div></details>
+<details><summary>Калибровка и порог Turn</summary>
+<p id="turn"></p>
+<div class="pair" id="calibration"></div>
+<div class="scroll" id="metrics"></div>
+<p class="note">Горизонталь — средний прогноз в интервале, вертикаль — доля событий. Диагональ соответствует идеальной калибровке. Для Direction рассмотрены вероятности отдельных классов, для Turn — только кандидаты, для Decision — окна после отбора Turn. На графиках показаны исходные оценки в интервалах с 100 и более наблюдениями. В метриках учтены все интервалы. В таблице показано изменение после температурной калибровки.</p>
+</details>
+<details><summary>Как читать статистические оценки</summary>
+<p>Порог Turn максимизирует event F1. Два порога Decision максимизируют recall на сетке с общим ограничением на precision. В каждом из 5 000 повторов одни и те же блоки минут используются для всех инструментов, методов и порогов. Основная длина блока равна 120 минутам. Колонки 60 и 240 проверяют те же пороги. Выделены значения ниже ограничения.</p>
+<p>В основном режиме используется 5-й перцентиль bootstrap. Второй режим дополнительно учитывает максимум стандартизованного отклонения по порогам обоих знаков и трём допустимым методам. Это проверка чувствительности. Пороги подбирались и сравнивались на тех же данных. Оценки не гарантируют будущий precision. Только валидация, без тестовых интервалов.</p>
+</details>
+</main>
+<script>
+const data=__REPORT_DATA__
+const el=id=>document.getElementById(id)
+const f=(v,d=2)=>v==null?'—':v.toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d})
+const pct=(x,d=2)=>x==null?'—':f(x*100,d)+'%'
+const names={joint:'CatBoost',product:'Прямое правило',counter:'Обратное правило',turn_only:'Только Turn',abstain:'Воздержание'}
+const colors=['#087c76','#b44538','#5647be']
+function table(id,headers,rows,hi=-1){
+ const body=rows.map((row,i)=>'<tr class="'+(hi===i?'hi':'')+'">'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')
+ el(id).innerHTML='<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table>'
+}
+function draw(label,lines,maxX,maxY,marks=[],floor=0){
+ const x=v=>48+382*v/maxX, y=v=>194-174*v/maxY
+ let s='<div><b class="tag">'+label+'</b><svg role="img" aria-label="'+label+'" viewBox="0 0 456 224" font-size="12" fill="#53657e">'
+ const line=(a,b,c,d,col='#dae1ea',dash='')=>'<line x1="'+a+'" x2="'+c+'" y1="'+b+'" y2="'+d+'" stroke="'+col+'" stroke-dasharray="'+dash+'"/>'
+ for(let k=0;k<=4;k++){
+   const u=k*maxX/4,v=k*maxY/4
+   s+=line(x(0),y(v),x(maxX),y(v))+line(x(u),y(0),x(u),y(maxY),'#eef1f6')
+   s+='<text text-anchor="end" x="40" y="'+(y(v)+4)+'">'+pct(v,0)+'</text><text x="'+x(u)+'" text-anchor="middle" y="215">'+pct(u,0)+'</text>'
+ }
+ s+=floor?line(x(0),y(floor),x(maxX),y(floor),'#716aa3','5 4'):line(x(0),y(0),x(maxX),y(maxY),'#909eb3','5 4')
+ lines.forEach((points,i)=>{
+   s+='<polyline fill="none" stroke="'+colors[i]+'" stroke-width="2" points="'+points.map(([u,v])=>x(u)+','+y(v)).join(' ')+'"/>'
+   let dots=floor?(marks[i]?[marks[i]]:[]):points
+   for(const [u,v,count] of dots) s+='<circle cx="'+x(u)+'" cy="'+y(v)+'" r="'+(floor?5:3.7)+'" fill="'+colors[i]+'" stroke="white"><title>'+pct(u)+' · '+pct(v)+(count?' · n = '+f(count,0):'')+'</title></circle>'
+ })
+ return s+'</svg></div>'
+}
+const levels=data.late.summary.filter(a=>a.bound==='lower').map(r=>r.minimum)
+el('minimum').innerHTML=levels.map(x=>'<option value="'+x+'">'+pct(x,1)+'</option>').join('')
+el('minimum').value='0.225'
+function render(){
+ const d=data[el('fold').value],band=el('bound').value,minimum=Number(el('minimum').value)
+ const rows=d.summary.filter(r=>r.bound===band),a=rows.find(r=>r.minimum===minimum),m=d.study
+ const sides=['BUY','SELL'], num=x=>f(x,0)
+ el('title').textContent=num(a.calls)+' сигналов на '+num(m.windows)+' окон'
+ el('method').textContent=names[a.choice]
+ el('stats').innerHTML=[['Precision',pct(a.precision)],['Recall',pct(a.recall)],['Доля окон',pct(a.coverage)],['Ложных на 1 000',f(a.false_per_1000,1)]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')
+ const boundCell=v=>v!=null&&v<minimum?'<span class="warn">'+pct(v)+'</span>':pct(v)
+ table('sides',['Сторона','Порог','Сигналы','Precision','Recall','Граница 120 мин','60 мин','240 мин'],sides.map(k=>[k,f(a[k+'_cut'],5),num(a[k+'_calls']??0),pct(a[k+'_precision']),pct(a[k+'_recall']),...[120,60,240].map(b=>boundCell(a[k+'_'+band+'_'+b]))]))
+ const parts=Array.from(el('sides').querySelectorAll('tr'),row=>Array.from(row.children,c=>c.innerHTML))
+ table('sideSmall',['Метрика','BUY','SELL'],parts[0].slice(1).map((name,i)=>[name,parts[1][i+1],parts[2][i+1]]))
+ el('sample').textContent=num(a.hits)+' попаданий из '+num(m.events)+' событий. Сигналы на '+num(a.symbols_with_calls)+' из '+num(m.symbols)+' инструментов. Медиана recall по инструментам — '+pct(a.median_recall)+'.'
+ el('curves').innerHTML=['joint',a.rule].map(k=>draw(names[k],sides.map(z=>d.lines[k+z]),1,.6,sides.map(z=>a.choice===k&&a[z+'_calls']?[a[z+'_recall'],a[z+'_precision']]:null),minimum)).join('')
+ el('comparison').textContent=a.choice==='abstain'?'По заданному критерию нет допустимой выдачи.':'Разность recall между CatBoost и лучшим правилом составляет '+f(a.difference*100)+' п. п. Нижняя граница при блоках 120 минут равна '+f(a.delta_lower_120*100)+' п. п. При 60 и 240 минутах она равна '+f(a.delta_lower_60*100)+' и '+f(a.delta_lower_240*100)+' п. п.'
+ table('methods',['Recall',...['joint','counter','product','turn_only'].map(k=>names[k])],[['По всем событиям',...['joint','counter','product','turn_only'].map(k=>pct(a['recall_'+k]))]])
+ table('compare',['Минимум','Выбор','Сигналы','Precision','Recall','Ложных на 1 000'],rows.map(r=>[pct(r.minimum,1),names[r.choice],num(r.calls),pct(r.precision),pct(r.recall),f(r.false_per_1000,1)]),rows.indexOf(a))
+ el('turn').textContent='Валидация Turn за '+m.validation[0]+'–'+m.validation.at(-1)+' октября. Порог '+f(m.optimum.cut,6)+' даёт F1 '+f(m.optimum.f1,5)+' при recall '+pct(m.optimum.recall)+'.'
+ const pairs=[['direction','Direction'],['turn','Turn'],['decision','Decision']]
+ el('calibration').innerHTML=pairs.map(([key,name])=>{
+ const b=m.calibration[key].raw.bins.filter(r=>r.n>=100)
+ const graph=draw(name,[...new Set(b.map(r=>r.label))].map(i=>b.filter(r=>r.label===i).map(r=>[r.mean,r.rate,r.n])),1,1)
+ return key==='direction'?graph.replace('</b>', ' &nbsp; <span style="color:#087c76">DOWN</span> · <span style="color:#b44538">FLAT</span> · <span style="color:#5647be">UP</span></b>'):graph
+ }).join('')
+ table('metrics',['Модель','Log loss','Brier','ECE'],pairs.map(([k,name])=>[name,...['log_loss','brier','ece'].map(v=>['raw','scaled'].map(r=>v==='ece'?pct(m.calibration[k][r][v],3):f(m.calibration[k][r][v],6)).join(' → '))]))
+}
+document.querySelectorAll('select').forEach(s=>s.addEventListener('change',render))
+render()
+</script>
+</html>
