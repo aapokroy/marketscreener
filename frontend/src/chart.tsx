@@ -15,8 +15,8 @@ import { probabilityLine, stamp } from './probabilityLine'
 import { Button } from './components/ui/button'
 import { Maximize, Minus, Plus } from 'lucide-react'
 
-const green = '#39c7a2',
-  red = '#f27184'
+const green = '#007446',
+  red = '#bd2634'
 const base = { lastValueVisible: false, priceLineVisible: false }
 const keyOf = (r: Row) => stamp(r.ts)
 
@@ -56,30 +56,30 @@ export function MarketChart({
     const chart = createChart(el, {
       autoSize: true,
       layout: {
-        background: { type: ColorType.Solid, color: '#12161f' },
-        textColor: '#8a95a8',
-        fontSize: 11,
+        background: { type: ColorType.Solid, color: '#ffffff' },
+        textColor: '#4b4b4b',
+        fontSize: 12,
         fontFamily: 'IBM Plex Mono, monospace',
-        panes: { separatorColor: '#2b313f' },
+        panes: { separatorColor: '#c8c8c8' },
       },
       localization: {
         locale: 'ru-RU',
         timeFormatter: (t: unknown) =>
           new Date(Number(t) * 1000).toISOString().slice(5, 16).replace('T', ' ') + ' UTC',
       },
-      rightPriceScale: { borderColor: '#272f3b', minimumWidth: 68 },
+      rightPriceScale: { borderColor: '#d3d3d3', minimumWidth: 68 },
       timeScale: {
         timeVisible: true,
         secondsVisible: false,
         rightOffset: 3,
-        borderColor: '#272f3b',
+        borderColor: '#d3d3d3',
         minBarSpacing: 0.1,
       },
-      grid: { horzLines: { color: '#222834' }, vertLines: { color: '#1e2531' } },
+      grid: { horzLines: { color: '#ededed' }, vertLines: { color: '#f4f4f4' } },
       crosshair: {
         mode: CrosshairMode.Normal,
-        horzLine: { color: '#758096', labelBackgroundColor: '#414d61' },
-        vertLine: { color: '#758096', labelBackgroundColor: '#414d61' },
+        horzLine: { color: '#858585', labelBackgroundColor: '#141414' },
+        vertLine: { color: '#858585', labelBackgroundColor: '#141414' },
       },
     })
     const background = chart.addSeries(HistogramSeries, {
@@ -94,7 +94,7 @@ export function MarketChart({
       wickUpColor: green,
       wickDownColor: red,
       borderVisible: false,
-      priceLineColor: '#8991a4',
+      priceLineColor: '#777777',
     })
     candles.priceScale().applyOptions({ scaleMargins: { top: 0.1, bottom: 0.24 } })
     const volumes = chart.addSeries(HistogramSeries, {
@@ -106,7 +106,7 @@ export function MarketChart({
     const markers = createSeriesMarkers(candles, [], { autoScale: false })
     const strip = overlay && !inspector
     const lines = strip
-      ? ['#a599ff', '#58bfdf', '#ecb061'].map((col, i) =>
+      ? ['#797979', '#141414', '#535353'].map((col, i) =>
           chart.addSeries(
             LineSeries,
             {
@@ -196,7 +196,7 @@ export function MarketChart({
         value: 1,
         color:
           r.ts === selected
-            ? '#9c91ff40'
+            ? '#1414142e'
             : overlay && layers.state && direction(r.state)
               ? (r.state === 'UP' ? green : red) + '12'
               : 'transparent',
@@ -218,14 +218,14 @@ export function MarketChart({
             position: d === 1 ? 'belowBar' : 'aboveBar',
             color: shade,
             shape: shape === 'arrow' ? (d === 1 ? 'arrowUp' : 'arrowDown') : shape,
-            size: shape === 'arrow' ? 0.65 : 0.5,
+            size: shape === 'arrow' ? 0.75 : 0.48,
             text,
           })
         }
-        if (layers.event) glyph(r.event, 'arrow', r.event === 'TURN_UP' ? '#65eac7' : '#ff8294')
-        if (layers.actual && showActual) glyph(r.actual_event, 'circle', '#f3c172')
+        if (layers.event) glyph(r.event, 'arrow', r.event === 'TURN_UP' ? green : red)
+        if (layers.actual && showActual) glyph(r.actual_event, 'circle', '#141414')
         if (showDecision && layers.trade)
-          glyph(r.decision, 'square', r.decision === 'BUY' ? '#9aa7ff' : '#f3a5f2')
+          glyph(r.decision, 'square', r.decision === 'BUY' ? green : red)
       }
     m.markers.setMarkers(glyphs)
   }, [layers, rows, selected, overlay, showActual, showDecision, inspector])
@@ -312,8 +312,8 @@ export function MarketChart({
               </button>
             ))}
           <span className="keyline">P(состояние)</span>
-          <span className="keyline blue">P(перелом)</span>
-          {compare && <span className="keyline orange">P(перелом) · сравнение</span>}
+          <span className="keyline turn">P(перелом)</span>
+          {compare && <span className="keyline comparison">P(перелом) · сравнение</span>}
         </div>
       )}
     </div>

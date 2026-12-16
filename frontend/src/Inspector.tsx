@@ -225,43 +225,6 @@ export default function Inspector(props: Props) {
                 </div>
               </details>
             </section>
-            <section className="panel">
-              <div className="line">
-                <h2>Вклад признаков · SHAP</h2>
-                <div className="seg right">
-                  {(['event', 'state'] as const).map((t) => (
-                    <button key={t} className={task === t ? 'active' : ''} onClick={() => setTask(t)}>
-                      {t === 'event' ? 'Перелом' : 'Состояние'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <div className="inset">
-                {contributions.slice(0, 5)}
-                {!values.length && (
-                  <p className="muted">
-                    {task === 'event' && !d.gate
-                      ? 'NO_TURN определён правилом отбора. Модель перелома не запускалась.'
-                      : 'Нет вкладов для этого прогноза.'}
-                  </p>
-                )}
-              </div>
-              <details className="disclosure shap-detail">
-                <summary>
-                  <ChevronDown size={14} />
-                  {values.length ? 'Подробнее о SHAP' : 'Как принято решение'}
-                </summary>
-                <div className="inset muted">
-                  {contributions.slice(5)}
-                  {values.length > 0 && (
-                    <p className="mt-2">
-                      Базовый логит {amount(d.base_values[task])} · {values.length} самых сильных вкладов
-                    </p>
-                  )}
-                  <p className="mt-2">{d.note}</p>
-                </div>
-              </details>
-            </section>
             <details className="panel disclosure">
               <summary>
                 <ChevronDown size={14} />
@@ -317,13 +280,52 @@ export default function Inspector(props: Props) {
         )}
       </div>
       {d && (
-        <aside className="panel summary">
-          <div className="line">
-            <h2>Прогноз</h2>
-            <span className="muted right">1м · {time(r.ts)}</span>
-          </div>
-          <Signals row={r} detail={d} other={other} blind={blind} />
-          {!blind && <ReviewForm key={draftKey(selection)} {...props} d={d} />}
+        <aside className="explanation">
+          <section className="panel summary">
+            <div className="line">
+              <h2>Прогноз</h2>
+              <span className="muted right">1м · {time(r.ts)}</span>
+            </div>
+            <Signals row={r} detail={d} other={other} blind={blind} />
+            {!blind && <ReviewForm key={draftKey(selection)} {...props} d={d} />}
+          </section>
+          <section className="panel attribution">
+            <div className="line">
+              <h2 title="Вклад признаков в оценку модели">Вклады SHAP</h2>
+              <div className="seg right">
+                {(['event', 'state'] as const).map((t) => (
+                  <button key={t} className={task === t ? 'active' : ''} onClick={() => setTask(t)}>
+                    {t === 'event' ? 'Перелом' : 'Состояние'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="inset">
+              {contributions.slice(0, 5)}
+              {!values.length && (
+                <p className="muted">
+                  {task === 'event' && !d.gate
+                    ? 'NO_TURN определён правилом отбора. Модель перелома не запускалась.'
+                    : 'Нет вкладов для этого прогноза.'}
+                </p>
+              )}
+            </div>
+            <details className="disclosure shap-detail">
+              <summary>
+                <ChevronDown size={14} />
+                {values.length ? 'Подробнее о SHAP' : 'Как принято решение'}
+              </summary>
+              <div className="inset muted">
+                {contributions.slice(5)}
+                {values.length > 0 && (
+                  <p className="mt-2">
+                    Базовый логит {amount(d.base_values[task])} · {values.length} самых сильных вкладов
+                  </p>
+                )}
+                <p className="mt-2">{d.note}</p>
+              </div>
+            </details>
+          </section>
         </aside>
       )}
     </div>

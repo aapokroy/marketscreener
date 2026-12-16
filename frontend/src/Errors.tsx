@@ -45,19 +45,20 @@ function Counts({ rows, task }: { rows: Row[]; task: AnalysisTask }) {
     })
     chart.setOption({
       grid: { left: 44, top: 15, bottom: 25, right: 14 },
-      tooltip: { trigger: 'axis' },
-      xAxis: { type: 'category', data: bins[0].map((_, i) => i * 10 + '%'), axisLabel: { color: '#95a1b5' } },
+      tooltip: { trigger: 'axis', confine: true },
+      textStyle: { fontFamily: 'Inter Variable, sans-serif', color: '#141414' },
+      xAxis: { type: 'category', data: bins[0].map((_, i) => i * 10 + '%'), axisLabel: { color: '#4b4b4b' } },
       yAxis: {
         type: 'value',
-        splitLine: { lineStyle: { color: '#272d3a' } },
-        axisLabel: { color: '#95a1b5' },
+        splitLine: { lineStyle: { color: '#e9e9e9' } },
+        axisLabel: { color: '#4b4b4b' },
       },
       series: bins.map((data, i) => ({
         type: 'bar',
         name: i ? 'Совпадения' : 'Ошибки',
         stack: 'n',
         data,
-        color: i ? '#39c7a2' : '#f27184',
+        color: i ? '#007446' : '#bd2634',
       })),
     })
     const observer = new ResizeObserver(() => chart.resize())
@@ -251,12 +252,9 @@ export default function Errors({
                     key={y + p}
                     title={'Факт ' + y + ', прогноз ' + p}
                     style={{
-                      background:
-                        'rgba(' +
-                        (i === j ? '57,199,162' : '242,113,132') +
-                        ',' +
-                        (0.06 + 0.36 * Math.sqrt(n / Math.max(current.n, 1))) +
-                        ')',
+                      backgroundColor: n
+                        ? `color-mix(in srgb, var(--${i === j ? 'up' : 'down'}) ${5 + 31 * Math.sqrt(n / current.n)}%, white)`
+                        : undefined,
                     }}
                   >
                     {n}
