@@ -1,9 +1,77 @@
 {
-  "protocol": "Expanding train, October 2026 UTC inclusive days. Purge 63 prior and 5 next minutes per partition. Validation = meta + tune for Turn. Separate meta and tune for Decision. Use fixed production Direction weight and hysteresis. Refit three heads. Max strict Turn F1, Decision max recall per side at lower_120 >= 0.225 (5000 MBB). No deployment updates.",
+  "protocol": "October 2026 UTC, inclusive dates. Each fold lists train, first validation, calibration, test. Require t-63 through t+5 within a partition. For the legacy Turn baseline only, pool both validation blocks and maximize exact event F1. The released Turn uses frozen scores and a 5 FP/h threshold calibrated on the second block.",
   "folds": {
-    "w1": [[1,5],[6,7],[8,8],[9,11]],
-    "early": [[1,8],[9,10],[11,11],[12,15]],
-    "w3": [[1,12],[13,14],[15,15],[17,21]],
-    "late": [[1,15],[17,19],[20,21],[22,27]]
+    "w1": [
+      [
+        1,
+        5
+      ],
+      [
+        6,
+        7
+      ],
+      [
+        8,
+        8
+      ],
+      [
+        9,
+        11
+      ]
+    ],
+    "early": [
+      [
+        1,
+        8
+      ],
+      [
+        9,
+        10
+      ],
+      [
+        11,
+        11
+      ],
+      [
+        12,
+        15
+      ]
+    ],
+    "w3": [
+      [
+        1,
+        12
+      ],
+      [
+        13,
+        14
+      ],
+      [
+        15,
+        15
+      ],
+      [
+        17,
+        21
+      ]
+    ],
+    "late": [
+      [
+        1,
+        15
+      ],
+      [
+        17,
+        19
+      ],
+      [
+        20,
+        21
+      ],
+      [
+        22,
+        27
+      ]
+    ]
   }
 }

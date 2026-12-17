@@ -13,10 +13,10 @@ evaluate:
 
 validate:
 	$(UV) python smoke.py
-	$(UV) python -m pytest -q tests/test_parity.py tests/test_engine.py tests/test_secondary.py
+	$(UV) python -m pytest -q tests/test_parity.py tests/test_engine.py
 
 test:
-	$(UV) python -m pytest -q tests lab21 threshold_study check_mock.py
+	$(UV) python -m pytest -q tests check_mock.py
 
 higher:
 	$(UV) python higher.py "$(DATASET)"

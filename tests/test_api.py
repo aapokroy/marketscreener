@@ -115,21 +115,15 @@ def test_contract_and_boundaries(client: TestClient, clock: Clock) -> None:
         None,
         'duplicate',
     ]
-    assert out[3]['event_reason'] == out[3]['decision_info']['reason'] == 'zero_atr'
-    assert out[3]['event_probabilities'] is out[3]['predicted_turn_event'] is out[3]['decision'] is None
+    assert out[3]['event_reason'] == 'zero_atr'
+    assert out[3]['event_probabilities'] is out[3]['predicted_turn_event'] is None
     assert set(out[3]['state_probabilities']) == {'SELL_HOLD', 'NEUTRAL', 'BUY_HOLD'}
     assert out[3]['predicted_turn_state'] in out[3]['state_probabilities']
     with closing(MockReceiver()) as reference:
         engine = client.app.state.runtime.engine
-        reference.model_version = engine.version
-        reference.turn.version = engine.turn.version
-        reference.turn.policy['cut'] = engine.turn.policy['cut']
+        assert reference.model_version == engine.version
         original = reference.score_envelope(good, now_ms=clock.ms)[0]
-        additional = {'decision', 'decision_info'}
-        assert out[4].keys() - original.keys() == additional
-        assert {k: v for k, v in out[4].items() if k not in additional} == original
-        assert out[4]['decision'] is None
-        assert out[4]['decision_info']['reason'] == 'expired_horizon'
+        assert out[4] == original
     assert all('processingId' not in r for r in out if r['status'] != 'OK')
     assert 'ms_windows_total' in client.get('/metrics').text
 
@@ -162,8 +156,6 @@ def test_revisions_shap_and_process_restart(clock: Clock) -> None:
             'event_probabilities',
             'state_probabilities',
             'received_at',
-            'decision',
-            'decision_info',
         ):
             assert after[field] == initial[field]
         assert after['latest'][-1]['close'] == last[4] != first['price']
@@ -226,7 +218,7 @@ def test_delayed_label_and_price_correction(client: TestClient, clock: Clock) ->
     key = {'symbol': '001', 'ts': t, 'version': first['model_version']}
     before = detail(client, key)
     assert before['label_available_at'] is None
-    assert before['actual_decision'] is None
+    assert 'actual_decision' not in before
     clock.ms = t + 3 * M
     (second,) = post(client, envelope(bars.iloc[11:75]))
     assert 'confirmation' not in second
@@ -239,11 +231,9 @@ def test_delayed_label_and_price_correction(client: TestClient, clock: Clock) ->
     post(client, packet)
     confirmed = detail(client, key)
     assert confirmed['label_available_at'] == clock.ms
-    assert confirmed['actual_decision'] == 'BUY'
-    assert rows(client, key['version'], limit=1, end=t)[0]['actual_decision'] == 'BUY'
     # The target can be outside the displayed slice, even while the issue bar is still pending.
     visible = rows(client, key['version'], limit=1, end=t + 2 * M)[0]
-    assert visible['actual_event'] is visible['actual_decision'] is None
+    assert visible['actual_event'] is None
     assert rows(client, key['version'], limit=1, end=t)[0]['actual_event'] == 'TURN_UP'
     assert confirmed['window'] == before['window']
     assert confirmed['latest'][-1]['ts'] == t
@@ -255,7 +245,6 @@ def test_delayed_label_and_price_correction(client: TestClient, clock: Clock) ->
     assert post(client, packet)[0]['reason'] == 'duplicate'
     assert rows(client, key['version'], limit=1, end=t)[0]['actual_event'] == 'NO_TURN'
     assert detail(client, key)['label_available_at'] == clock.ms
-    assert detail(client, key)['actual_decision'] == 'NONE'
 
 
 def test_demo_clock_notes_and_isolation(clock: Clock, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -393,7 +382,7 @@ def test_model_failure_never_creates_a_prediction(clock: Clock, monkeypatch: pyt
             raise RuntimeError('private model details')
 
         with monkeypatch.context() as patch:
-            patch.setattr(app.state.runtime.engine, 'predict', fail)
+            patch.setattr(app.state.runtime.engine, 'pair', fail)
             failed, skip = post(c, packet)
             assert failed['status'] == 'ERROR' and failed['reason'] == 'model_error'
             assert 'private' not in str(failed)
@@ -409,109 +398,15 @@ def test_primary_has_both_heads_and_comparison_stays_independent(
     monkeypatch.setenv('MS_MODE', 'demo')
     with TestClient(api.create_app()) as c:
         meta = c.get('/api/meta').json()
-        assert meta['decision_policy'] == 'joint-1m-p225'
+        assert 'decision_policy' not in meta
         primary, comparison = meta['versions']
-        all_rows = []
         for symbol in meta['symbols']:
-            data = rows(c, primary, symbol)
-            all_rows.extend(data)
-            for x in rows(c, comparison, symbol):
-                assert x['decision_info'] is x['decision'] is None and 'confirmation' not in x
-            for row in data:
-                if row['event'] is None:
-                    assert row['decision_info'] is None
-                    continue
-                assert 'confirmation' not in row
-                info = row['decision_info']
-                assert info['label_available_at'] == row['ts'] + 6 * M
-                if row['event'] == 'NO_TURN':
-                    assert row['decision'] is info['score'] is None and info['reason'] == 'no_turn'
-                elif row['decision'] is not None:
-                    assert (row['event'], row['decision']) in [('TURN_DOWN', 'SELL'), ('TURN_UP', 'BUY')]
-                    assert info['score'] >= info['threshold'] and info['reason'] is None
-                else:
-                    assert info['reason'] == 'below_cut' and info['score'] < info['threshold']
-        assert any(row['decision'] for row in all_rows)
-
-
-def test_api_has_same_experimental_outputs_as_reference(client: TestClient, clock: Clock) -> None:
-    import json
-
-    from prepare import OUT
-
-    fixture = OUT / 'lab21'
-    packet = json.loads((fixture / 'demo-request.json').read_text())
-    reference = json.loads((fixture / 'demo.json').read_text())
-    clock.ms = packet['generatedAt']
-    ready = client.get('/ready').json()
-    forecasts = post(client, packet)
-    sample = json.loads((OUT.parent / 'deployment/stack/mock-response.json').read_text())
-    for real, recorded in zip(forecasts, sample, strict=True):
-        assert real['status'] == recorded['status']
-        if real['status'] == 'OK':
-            for field in ('processingId', 'decision', 'predicted_turn_event', 'predicted_turn_state'):
-                assert real[field] == recorded[field]
-            assert real['decision_info'] == pytest.approx(recorded['decision_info'])
-    assert [r['status'] for r in forecasts] == ['OK'] * 4 + ['SKIP', 'SKIP', 'ERROR']
-    for actual, expected in zip(forecasts, reference, strict=True):
-        if actual['status'] != 'OK':
-            assert not {'confirmation', 'decision_info', 'decision'}.intersection(actual)
-            continue
-        assert 'confirmation' not in actual
-        info = actual['decision_info']
-        action = {'TURN_UP': 'BUY', 'TURN_DOWN': 'SELL'}.get(actual['predicted_turn_event'])
-        cut = ready['decision_cuts'].get(action)
-        assert info['version'] == ready['decision_version']
-        assert info['threshold'] == cut
-        assert actual['decision'] == (action if action and info['score'] >= cut else None)
-        if expected['probabilityOfJointEvent'] is not None:
-            assert info['score'] == pytest.approx(expected['probabilityOfJointEvent'], abs=1e-12)
-        symbol, version = actual['symbol'], actual['model_version']
-        last = rows(client, version, symbol, limit=1)[0]
-        snapshot = detail(client, {'symbol': symbol, 'ts': last['ts'], 'version': version})
-        for name in ('decision_info', 'decision'):
-            assert actual[name] == last[name] == snapshot[name]
-        assert snapshot['decision_version'] == info['version'] and snapshot['raw_decision'] is None
-    assert [r.get('decision') for r in forecasts] == [None, 'BUY', 'SELL', None, None, None, None]
-
-
-@pytest.mark.parametrize('lag', [3 * M - 1, 3 * M, 5 * M - 1, 5 * M])
-def test_action_timing_at_creation(
-    client: TestClient, clock: Clock, lag: int, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    # The receipt is timely, but model evaluation or a DB writer may delay publication.
-    bars = synthetic('001', 71).iloc[7:]
-    packet = envelope(bars)
-    clock.ms = packet['generatedAt']
-    monkeypatch.setattr(storage, 'utc_ms', lambda: clock.ms + lag)
-    result = post(client, packet)[0]
-    assert result['decision_info']['label_available_at'] == clock.ms + 5 * M
-    assert result['decision'] == ('BUY' if lag < 5 * M else None)
-    if lag >= 5 * M:
-        assert result['decision_info']['reason'] == 'expired_horizon'
-
-
-def test_legacy_record_stays_readable_without_new_predictions(client: TestClient, clock: Clock) -> None:
-    packet = envelope(synthetic('001', 64))
-    primary = post(client, packet)[0]
-    key = {'run': 'api', 'symbol': '001', 'ts': primary['windowEndTimestamp']}
-    original = {k: v for k, v in primary.items() if k not in ('confirmation', 'decision_info', 'decision')}
-    with write(client.app.state.runtime.db) as c:
-        c.execute(
-            s.predictions.update()
-            .filter_by(**key, version=primary['model_version'])
-            .values(result=original)
-        )
-        c.execute(s.decisions.insert().values(**key, decision='SELL', version='short_multi_v1'))
-    snap = detail(client, {**key, 'version': primary['model_version']})
-    assert snap['raw_decision'] == 'SELL' and snap['decision_policy'] == 'same-turn-v1'
-    expected = 'SELL' if primary['predicted_turn_event'] == 'TURN_DOWN' else None
-    assert snap['decision'] == expected
-    old = rows(client, primary['model_version'], limit=1)[0]
-    assert old['decision'] == expected
-    for result in (snap, old):
-        assert result['decision_info'] is None and 'confirmation' not in result
-    assert post(client, packet)[0]['reason'] == 'duplicate'
+            for version in [primary, comparison]:
+                data = rows(c, version, symbol)
+                assert any(row['state'] for row in data)
+                assert all(
+                    not {'decision', 'decision_info', 'actual_decision'} & row.keys() for row in data
+                )
 
 
 def test_upgrade_preserves_old_run_and_resumes_existing_tape(
@@ -652,8 +547,6 @@ def test_replay_uses_live_contract_and_virtual_clock(clock: Clock, monkeypatch: 
             assert answer['status'] == 'OK'
             replay = rows(client, meta['versions'][0], answer['symbol'], limit=1)[0]
             assert replay['ts'] == answer['windowEndTimestamp']
-            assert replay['decision_info'] == answer['decision_info']
-            assert replay['decision'] == answer['decision']
             assert replay['event'] == answer['predicted_turn_event']
             from mock_receiver import EXTERNAL
 

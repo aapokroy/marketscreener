@@ -472,7 +472,7 @@ progress::-moz-progress-bar {
   height: 10px;
   clip-path: polygon(0 60%, 50% 0, 100% 60%, 65% 60%, 65% 100%, 35% 100%, 35% 60%);
 }
-.key.trade {
+.key.square {
   background: linear-gradient(90deg, var(--up) 50%, var(--down) 50%);
 }
 .off {

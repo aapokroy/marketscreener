@@ -72,7 +72,7 @@ def envelope(window: pd.DataFrame) -> Payload:
 
 class PeriodTest(unittest.TestCase):
     def setUp(self) -> None:
-        self.receiver = MockReceiver()
+        self.receiver = MockReceiver(legacy=True)
         self.addCleanup(self.receiver.close)
         self.bars = pd.concat(
             [synthetic('001', 135), synthetic('Q', 155), synthetic('ZERO', 76)],

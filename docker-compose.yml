@@ -1,5 +1,5 @@
 x-app: &app
-  image: marketscreener-local:${MS_IMAGE_TAG:-2.4.0}
+  image: marketscreener-local:${MS_IMAGE_TAG:-3.1.0}
   pull_policy: never
   init: true
   restart: unless-stopped

@@ -4,23 +4,19 @@ from __future__ import annotations
 
 import json
 import sys
-from hashlib import sha256
 from typing import Any
 
+import numpy as np
 import pandas as pd
 from catboost import CatBoostClassifier
 
 from aligned_features import oriented
-from continuous_data import DEST, FUTURE, PAST, day_frame, midnight
+from continuous_data import DEST, day_frame
 from ds64 import DSModel
 from fit_continuous import fit
-from lab21.selective import oriented_meta
 from market_study import FOLDS
 from prepare import CACHE, OUT, ROOT, save
-from stack.frozen import DECISION_POLICY, identifier
-from tf_stack_data import partitions
-from threshold_study.run import run
-from threshold_study.validation import data
+from stack.frozen import identifier
 from turn_candidate import export
 
 Record = dict[str, Any]
@@ -34,14 +30,45 @@ def schedule() -> list[str]:
         fold = {'train': train, 'validation': meta + tune, 'test': test}
         assert FOLDS.get(name, fold) == fold
         FOLDS[name] = fold
-        assert partitions(name) == {'fit': meta, 'tune': tune, 'test': test}
     return list(spec)
+
+
+def exact_cut(valid: pd.DataFrame) -> float:
+    """Maximise signed event F1 over complete score ties. Prefer fewer alerts on equality."""
+    candidates = valid[valid.side.ne(0)]
+    events = int(valid.turn.ne(0).sum())
+    if not events or candidates.empty or not valid.turn.isin([-1, 0, 1]).all():
+        raise ValueError('invalid turn validation set')
+    scores = candidates.p_turn.to_numpy()
+    hit = candidates.turn.eq(candidates.side).to_numpy()
+    idx = np.argsort(-scores)
+    p = scores[idx]
+    ends = np.flatnonzero(np.r_[p[:-1] != p[1:], True])
+    f1 = 2 * hit[idx].cumsum()[ends] / (events + ends + 1)
+    return float(p[ends[f1.argmax()]])
+
+
+def validation_cut(name: str, turn: DSModel) -> float:
+    days = FOLDS[name]['validation']
+    parts = []
+    for day in days:
+        raw = day_frame(day, days)
+        part = raw.loc[raw.turn.ne(9), ['side', 'turn']].copy()
+        part['p_turn'] = 0.0
+        candidates = raw.side.ne(0) & raw.turn.ne(9)
+        if candidates.any():
+            part.loc[part.side.ne(0), 'p_turn'] = turn.model.predict_proba(
+                oriented(raw.loc[candidates]),
+                thread_count=2,
+            )[:, 1]
+        parts.append(part)
+    return exact_cut(pd.concat(parts, ignore_index=True))
 
 
 def train_heads(name: str) -> None:
     if ROOT / 'tmp' not in CACHE.parents or not (ROOT / '.training').is_file():
         raise RuntimeError('Use make reproduce in a separate directory')
-    for path in (DEST, OUT / 'delivery', OUT / 'lab21', OUT / 'threshold_study', OUT / 'final'):
+    for path in (DEST, OUT / 'delivery'):
         path.mkdir(exist_ok=True)
     fit(name, 'direction_ols')
     if name == 'late':
@@ -77,52 +104,7 @@ def train_heads(name: str) -> None:
     export(name, {'n_train': len(target), 'policies': {'aligned': {'matched': 0.185}}})
     turn = DSModel('turn', aligned=True, fold=name)
     direction = DSModel('direction', fold=name)
-    valid = data(name, turn, direction)
-    days = partitions(name)['fit']
-    mask = (valid.ts >= midnight(days[0]) + PAST) & (valid.ts + FUTURE < midnight(days[-1] + 1))
-    meta = valid.loc[mask & valid.side.ne(0) & valid.turn.ne(9)]
-    x = oriented_meta(meta, False)
-    y = meta.joint.eq(meta.side).astype('int8')
-    print(name, 'joint', x.shape, flush=True)
-    model = CatBoostClassifier(
-        iterations=90,
-        depth=4,
-        learning_rate=0.11,
-        has_time=True,
-        border_count=64,
-        allow_writing_files=False,
-        verbose=False,
-        thread_count=2,
-    )
-    model.fit(x, y)
-    path = OUT / f'lab21/{name}_select_joint.cbm'
-    model.save_model(str(path))
-    digest = sha256(path.read_bytes()).hexdigest()
-    index = path.parent / 'selective.json'
-    entries = json.loads(index.read_text()) if index.exists() else {}
-    entries[name] = {
-        'heads': {
-            'joint': {'sha256': digest, 'count': len(y), 'positives': int(y.sum()), 'columns': list(x)}
-        }
-    }
-    save(index, entries)
-    del valid, meta, x, y
-    run(name)
-    folder = OUT / 'threshold_study'
-    cal = json.loads((folder / f'{name}_calibration.json').read_text())
-    options = pd.read_csv(folder / f'{name}_options.csv', float_precision='round_trip')
-    picks = options.loc[options['bound'].eq('lower') & options.minimum.eq(0.225)]
-    cuts = {method: g.set_index('side').cut.to_dict() for method, g in picks.groupby('method')}
-    cuts.setdefault('joint', {})
-    spec = {
-        'turn': turn.version,
-        'direction': direction.version,
-        'turn_cut': cal['optimum']['cut'],
-        'decision': DECISION_POLICY,
-        'sha256': digest,
-        'minimum': 0.225,
-        'cuts': cuts,
-    }
+    spec = {'turn': turn.version, 'direction': direction.version, 'turn_cut': validation_cut(name, turn)}
     index = ROOT / 'manifests/service-model.json'
     entries = json.loads(index.read_text()) if index.exists() else {}
     entries[name] = {'version': identifier(spec), 'policy': spec}

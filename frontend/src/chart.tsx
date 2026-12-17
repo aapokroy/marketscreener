@@ -1,3 +1,4 @@
+import { balanceCut, fiveCut } from './domain'
 import { useEffect, useRef, useState } from 'react'
 import {
   createChart,
@@ -7,7 +8,7 @@ import {
   HistogramSeries,
   LineSeries,
   createSeriesMarkers,
-  type SeriesMarker,
+  type AutoscaleInfo, type SeriesMarker,
   type UTCTimestamp,
 } from 'lightweight-charts'
 import { amount, direction, time, type Row } from './domain'
@@ -25,18 +26,20 @@ export function MarketChart({
   selected,
   pick,
   compare,
+  primaryName,
+  secondaryName,
   overlay = true,
   showActual = true,
-  showDecision = false,
   inspector = false,
 }: {
   rows: Row[]
   selected: number
   pick?: (ts: number) => void
   compare?: Row[]
+  primaryName?: string
+  secondaryName?: string
   overlay?: boolean
   showActual?: boolean
-  showDecision?: boolean
   inspector?: boolean
 }) {
   const box = useRef<HTMLDivElement>(null)
@@ -45,7 +48,6 @@ export function MarketChart({
     event: true,
     actual: true,
     state: true,
-    trade: inspector,
   })
   const getPick = useRef(pick)
   getPick.current = pick
@@ -117,15 +119,16 @@ export function MarketChart({
               priceFormat: {
                 type: 'custom',
                 minMove: 0.01,
-                formatter: (v: number) => Math.round(v * 100) + '%',
+                formatter: (v: number) => v.toFixed(2),
               },
-              autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 1 } }),
+              autoscaleInfoProvider: (base: () => AutoscaleInfo | null) => ({ priceRange: { minValue: 0, maxValue: Math.max(1, base()?.priceRange?.maxValue ?? 1) } }),
             },
             1,
           ),
         )
       : []
     if (strip) {
+      lines[1].createPriceLine({ price: 1, color: '#888888', lineWidth: 1, lineStyle: 2, axisLabelVisible: true })
       chart.panes()[0].setStretchFactor(3.6)
       chart.panes()[1].setStretchFactor(1)
     }
@@ -171,22 +174,23 @@ export function MarketChart({
     m.volumes.setData(
       rows.map((r) => ({ time: keyOf(r), value: r.volume, color: (r.close >= r.open ? green : red) + '69' })),
     )
-    const alt = new Map(compare?.map((r) => [r.ts, r.event_prob]))
-    const scores = [(r: Row) => r.state_prob, (r: Row) => r.event_prob, (r: Row) => alt.get(r.ts)]
+    const isFive = primaryName === '5 FP/час'
+    const alt = new Map(compare?.map((r) => [r.ts, r.turn_score == null ? null : r.turn_score / (isFive ? balanceCut : fiveCut)]))
+    const scores = [(r: Row) => r.state_prob, (r: Row) => r.turn_score == null ? null : r.turn_score / (isFive ? fiveCut : balanceCut), (r: Row) => alt.get(r.ts)]
     m.lines.forEach((line, i) => {
       const { data, markers } = probabilityLine(rows, scores[i], line.options().color)
       line.setData(data)
       m.dots[i].setMarkers(markers)
     })
     if (!m.init) {
-      const size = inspector ? rows.length : Math.min(rows.length, 110)
+      const size = inspector ? rows.length : Math.min(rows.length, 115)
       m.chart.timeScale().setVisibleLogicalRange({ from: rows.length - size - 0.5, to: rows.length + 2 })
       m.init = true
     } else if (range && following && rows.length > oldEnd) {
       const shift = rows.length - oldEnd
       m.chart.timeScale().setVisibleLogicalRange({ from: range.from + shift, to: range.to + shift })
     }
-  }, [rows, compare, overlay, inspector])
+  }, [rows, compare, overlay, inspector, primaryName])
   useEffect(() => {
     const m = chartRef.current
     if (!m) return
@@ -202,6 +206,7 @@ export function MarketChart({
               : 'transparent',
       })),
     )
+    const secondary = new Map(compare?.map(r => [r.ts, r.event]))
     const glyphs: SeriesMarker<UTCTimestamp>[] = []
     if (overlay)
       for (const r of rows) {
@@ -223,12 +228,12 @@ export function MarketChart({
           })
         }
         if (layers.event) glyph(r.event, 'arrow', r.event === 'TURN_UP' ? green : red)
+        const other = secondary.get(r.ts)
+        if (layers.event && other) glyph(other, 'square', other === 'TURN_UP' ? green : red)
         if (layers.actual && showActual) glyph(r.actual_event, 'circle', '#141414')
-        if (showDecision && layers.trade)
-          glyph(r.decision, 'square', r.decision === 'BUY' ? green : red)
       }
     m.markers.setMarkers(glyphs)
-  }, [layers, rows, selected, overlay, showActual, showDecision, inspector])
+  }, [layers, rows, compare, selected, overlay, showActual, inspector])
   useEffect(() => {
     const scale = chartRef.current?.chart.timeScale()
     const range = scale?.getVisibleLogicalRange()
@@ -294,12 +299,10 @@ export function MarketChart({
           {(
             [
               ['state', 'Фон состояния'],
-              ['event', 'Прогноз t'],
+              ['event', primaryName ?? 'Прогноз t'],
               ['actual', 'Разметка'],
-              ['trade', 'BUY / SELL'],
             ] as const
           )
-            .filter(([k]) => k !== 'trade' || showDecision)
             .map(([k, text]) => (
               <button
                 key={k}
@@ -309,11 +312,12 @@ export function MarketChart({
               >
                 <i className={'key ' + k} />
                 {text}
+                {k === 'event' && compare && <><i className="key square" />{secondaryName}</>}
               </button>
             ))}
           <span className="keyline">P(состояние)</span>
-          <span className="keyline turn">P(перелом)</span>
-          {compare && <span className="keyline comparison">P(перелом) · сравнение</span>}
+          <span className="keyline turn">{primaryName} / порог</span>
+          {compare && <span className="keyline comparison">{secondaryName} / порог</span>}
         </div>
       )}
     </div>

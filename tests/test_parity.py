@@ -12,7 +12,7 @@ from mock_receiver import EVENTS, STATES, MockReceiver
 from score_period import metrics, predict_chunk
 from stack import schema
 from stack.engine import Engine
-from stack.evaluator import evaluate, joint_labels
+from stack.evaluator import evaluate
 from stack.storage import candles
 from window64 import COLUMNS
 
@@ -33,9 +33,8 @@ def tape() -> pd.DataFrame:
 
 
 def test_joint_replay_mixed_scales_and_missing_atr(tape: pd.DataFrame) -> None:
-    with closing(MockReceiver()) as receiver:
-        receiver.turn.policy['cut'] = Engine().turn.policy['cut']
-        rows = predict_chunk(tape, receiver)
+    with closing(MockReceiver(legacy=True)) as receiver:
+        rows = predict_chunk(tape, receiver, Engine().family)
     expected = {
         '001': range(63, 100),
         'Q': [*range(63, 70), *range(139, 150)],
@@ -69,8 +68,8 @@ def test_joint_replay_mixed_scales_and_missing_atr(tape: pd.DataFrame) -> None:
         assert output['predicted_turn_event'] == EVENTS[row.turn + 1]
         assert output['state_probabilities']['DOWN'] == row.down
         assert output['state_probabilities']['UP'] == row.up
-        assert output['event_probabilities']['TURN_DOWN'] == (row.prob if row.candidate < 0 else 0)
-        assert output['event_probabilities']['TURN_UP'] == (row.prob if row.candidate > 0 else 0)
+        assert output['event_probabilities']['TURN_DOWN'] == row.prob * (1 - row.sign_prob)
+        assert output['event_probabilities']['TURN_UP'] == row.prob * row.sign_prob
         state[row.dy + 1, STATES.index(output['predicted_turn_state'])] += 1
         event[row.ty + 1, EVENTS.index(output['predicted_turn_event'])] += 1
 
@@ -88,9 +87,8 @@ def test_joint_replay_mixed_scales_and_missing_atr(tape: pd.DataFrame) -> None:
 
 
 def test_delayed_labels_match_replay_across_gap_and_midnight(tape: pd.DataFrame) -> None:
-    with closing(MockReceiver()) as receiver:
-        receiver.turn.policy['cut'] = Engine().turn.policy['cut']
-        rows = predict_chunk(tape, receiver)
+    with closing(MockReceiver(legacy=True)) as receiver:
+        rows = predict_chunk(tape, receiver, Engine().family)
     expected = {
         (r.symbol, r.ts): (
             STATES[r.dy + 1],
@@ -135,21 +133,3 @@ def test_delayed_labels_match_replay_across_gap_and_midnight(tape: pd.DataFrame)
             START + i * MINUTE: arrived if 70 <= i <= 138 else START + (i + 6) * MINUTE
             for i in range(63, 150)
         }
-
-
-@pytest.mark.parametrize('sign', [-1, 1])
-def test_mature_joint_exact_threshold(sign: int) -> None:
-    # TR=1 on every prior bar, including the first one anchored on close[t-31].
-    bars = synthetic('001', 69)
-    bars[['high', 'low', 'close']] = [101.0, 100.0, 100.0]
-    turns = pd.Series(pd.NA, index=bars.index, dtype='Int8')
-    assert joint_labels(bars, turns) == {}
-    turns.iat[63] = sign
-    bars.loc[63, ['low', 'high']] = [80.0, 120.0]  # signal candle excluded from ATR
-    bars.loc[68, 'close'] = 100.0 + sign
-    assert joint_labels(bars, turns) == {63: 'BUY' if sign == 1 else 'SELL'}
-    for move in [sign * 0.99, -sign * 2.0]:
-        bars.loc[68, 'close'] = 100.0 + move
-        assert joint_labels(bars, turns) == {63: 'NONE'}
-    turns.iat[63] = 0
-    assert joint_labels(bars, turns) == {63: 'NONE'}

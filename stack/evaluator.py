@@ -11,27 +11,14 @@ from sqlalchemy import Connection, delete, select
 from sqlalchemy.exc import SQLAlchemyError
 
 from continuous_data import LABEL_VERSION
-from labels_v1 import HISTORY, RADIUS, _previous_atr, label_bars
 from labels_v1 import MINUTE_MS as M
+from labels_v1 import label_bars
 from mock_receiver import EVENTS, STATES
 from stack import metrics as met
 from stack import schema as s
 from stack.db import connect, write
 from stack.storage import put
 from window64 import COLUMNS
-
-
-def joint_labels(bars: pd.DataFrame, turns: pd.Series) -> dict[int, str]:
-    """Evaluate the exact joint target only where label_bars established valid support."""
-    high, low, close = bars[['high', 'low', 'close']].to_numpy(dtype=float).T
-    i = np.flatnonzero(turns.notna())
-    # _previous_atr aligns its first element to the end of the first full history.
-    atr = _previous_atr(high, low, close)[i - (HISTORY - 1)]
-    move = close[i + RADIUS] - close[i]
-    side = turns.iloc[i].to_numpy(dtype=np.int8)
-    hits = (side != 0) & (move * side >= atr)
-    actions = np.where(hits, np.where(side > 0, 'BUY', 'SELL'), 'NONE')
-    return dict(zip(i.tolist(), actions.tolist(), strict=True))
 
 
 def evaluate(c: Connection, limit: int | None = 64) -> int:
@@ -49,7 +36,6 @@ def evaluate(c: Connection, limit: int | None = 64) -> int:
             x['timestamp'] = [r.ts for r in rows]
             x['symbol'] = symbol
             y = label_bars(x, cross_midnight=True)
-            decisions = joint_labels(x, y.turn)
             arrived = np.array([r.received_at for r in rows], dtype='int64')
             available = np.lib.stride_tricks.sliding_window_view(arrived, 69).max(axis=1)
             confirmed = []
@@ -60,7 +46,6 @@ def evaluate(c: Connection, limit: int | None = 64) -> int:
                         'symbol': symbol,
                         'ts': rows[i].ts,
                         'version': LABEL_VERSION,
-                        'actual_decision': decisions.get(i),
                         'actual_state': STATES[int(y.direction.iat[i]) + 1],
                         'actual_event': EVENTS[int(y.turn.iat[i]) + 1] if pd.notna(y.turn.iat[i]) else None,
                         'available_at': max(

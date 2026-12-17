@@ -26,7 +26,6 @@ from stack import schema as s
 from stack.db import Record, write
 from stack.engine import Engine, InvalidFeatures
 from stack.evaluator import evaluate
-from stack.secondary import Secondary
 from stack.storage import observations, persist, put
 from stack.tape import load_tape
 from window64 import COLUMNS
@@ -53,7 +52,6 @@ class Runtime:
         self.lock = RLock()
         self.engine = Engine()
         verify_release(ROOT, self.engine.version)
-        self.secondary = Secondary(self.engine)
         self.versions = [self.engine.version, self.engine.baseline_version]
         self.delay = int(os.getenv('MS_MAX_DELAY_MS', str(DEFAULT_MAX_DELAY_MS)))
         if self.delay < 0:
@@ -90,7 +88,7 @@ class Runtime:
                 # Old demo predictions are immutable. Reproduce the same prefix in a
                 # new namespace on upgrade, retaining its cursor only for the same tape.
                 legacy = h.hexdigest()
-                h.update(self.secondary.decision_version.encode())
+                h.update(b'primary-only-v3')
                 self.fingerprint = h.hexdigest()
                 old = c.execute(select(s.replay)).mappings().first()
                 if old and old.fingerprint == legacy:
@@ -102,15 +100,7 @@ class Runtime:
 
     def _infer(self, windows: list[pd.DataFrame]) -> tuple[list[Record | None], list[Record | None]]:
         with self.lock, met.inference.time(), np.errstate(over='ignore', invalid='ignore'):
-            main = self.engine.predict(windows)
-            comparison = self.engine.predict(windows, baseline=True)
-            additions = self.secondary.predict(windows, main)
-            for forecast, extra in zip(main, additions, strict=True):
-                if forecast is not None:
-                    if extra is None:
-                        raise ValueError('missing_secondary')
-                    forecast.update(extra)
-            return main, comparison
+            return self.engine.pair(windows)
 
     def receive(self, body: Record, now: int) -> list[Record]:
         return self._process([(body, now)])

@@ -245,11 +245,6 @@ def persist(
                 ageFromCloseMs=recv - ts - M,
                 price=matrix[-1][4],
             )
-            if p is main:
-                info = result['decision_info']
-                if p['predicted_turn_event'] is not None and created >= info['label_available_at']:
-                    result['decision'] = None
-                    info['reason'] = 'expired_horizon'
             event, state = p['predicted_turn_event'], p['predicted_turn_state']
             preds.append(
                 dict(
@@ -315,10 +310,6 @@ def observations(
                 if label is not None:
                     met.increment(met.predictions.labels(field, label))
                 else:
-                    met.increment(met.secondary_skips.labels(field, out['event_reason']))
-            if out['decision_info']['reason'] in (None, 'below_cut', 'no_turn'):
-                met.increment(met.predictions.labels('decision', out['decision'] or 'NONE'))
-            if reason := out['decision_info']['reason']:
-                met.increment(met.secondary_skips.labels('decision', reason))
+                    met.increment(met.prediction_skips.labels(field, out['event_reason']))
         met.increment(met.windows.labels(out['status'], out.get('reason', 'none')))
     put(c, s.observations, rows)

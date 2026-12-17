@@ -84,7 +84,6 @@ def queries(
 def fixture_sql() -> str:
     """Check signs, misses, empty classes, pending labels and source/version isolation in PostgreSQL."""
     panels = {i: sql for uid, i, sql in queries() if uid == 'ms-quality'}
-    secondary = {i: sql for uid, i, sql in queries('demo', 180000, 180000) if uid == 'ms-quality'}
     # For A, one hit, one wrong sign, one missed event and two extra alarms.
     # Per-class state F1 values are 1/2, 3/4 and 0, including the absent class.
     return f"""
@@ -128,45 +127,6 @@ BEGIN
     )
     SELECT count(*)=60 AND count(DISTINCT ticker)=30 AND min(f1)=1 FROM busiest_tickers
   ) THEN RAISE EXCEPTION 'Expected 30 tickers with both model versions'; END IF;
-  IF NOT (
-    WITH ms_secondary(version, mode, ts, decision_version, decision, decision_reason) AS (
-      VALUES
-        ('v/x','demo',300000,'d/b','SELL',NULL),
-        ('v/x','demo',180000,'d/b','BUY',NULL),
-        ('v/x','demo',180000,'d/b',NULL,'expired_horizon'),
-        ('v/x','api', 180000,'d/b','SELL',NULL)
-    ), decisions(v,d,missing,n,buys,sells,abstained,expired,pct) AS (
-      {secondary[9]}
-    )
-    SELECT EXISTS (SELECT FROM decisions WHERE d='b' AND n=1 AND missing=0 AND buys=1 AND sells=0
-                   AND abstained=0 AND expired=1 AND pct=100)
-  ) THEN RAISE EXCEPTION 'Unexpected secondary target, skip, expiry or decision rate'; END IF;
-  IF NOT (
-    WITH ms_decision_quality(version, decision_version, mode, ts, decision, actual_decision) AS (
-      VALUES
-        ('v/x','d/b','demo',180000,'BUY', 'BUY'),
-        ('v/x','d/b','demo',180000,'BUY', 'SELL'),
-        ('v/x','d/b','demo',180000,'BUY', 'NONE'),
-        ('v/x','d/b','demo',180000,'SELL','SELL'),
-        ('v/x','d/b','demo',180000,'NONE','BUY'),
-        ('v/x','d/b','demo',180000,'NONE','BUY'),
-        ('v/x','d/b','demo',180000,'NONE','NONE'),
-        ('v/x','d/c','demo',180000,'NONE','NONE'),
-        ('v/y','d/b','demo',180000,'BUY', 'BUY'),
-        ('v/x','d/b','api', 180000,'BUY', 'BUY'),
-        ('v/x','d/b','demo', 60000,'BUY', 'BUY')
-    ), scores(v,d,label,scored,n,p,tp,prec,rec,f1) AS (
-      {secondary[10]}
-    )
-    SELECT (SELECT count(*)=12 FROM scores)
-      AND EXISTS (SELECT FROM scores WHERE v='x' AND d='b' AND label='BUY + SELL' AND scored=7
-                  AND n=5 AND p=4 AND tp=2 AND prec=0.5 AND rec=0.4 AND f1=0.4444)
-      AND EXISTS (SELECT FROM scores WHERE v='x' AND d='b' AND label='NONE'
-                  AND n=2 AND p=3 AND tp=1 AND prec=0.3333 AND rec=0.5 AND f1=0.4)
-      AND EXISTS (SELECT FROM scores WHERE v='x' AND d='c' AND label='BUY + SELL'
-                  AND n=0 AND p=0 AND tp=0 AND prec IS NULL AND rec IS NULL AND f1=0)
-      AND EXISTS (SELECT FROM scores WHERE v='y' AND d='b' AND label='BUY' AND tp=1 AND prec=1)
-  ) THEN RAISE EXCEPTION 'Unexpected signed Decision quality, NONE or model version'; END IF;
 END
 $fixture$;
 """

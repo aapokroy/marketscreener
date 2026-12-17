@@ -3,6 +3,9 @@
 !pyproject.toml
 !uv.lock
 !*.py
+decision_delay.py
+tf_combine.py
+tf_stack_data.py
 !label-definition.json
 !stack/
 stack/**
@@ -47,4 +50,9 @@ frontend/**
 **/*.pkl
 **/*.db*
 **/*.sqlite*
-!experiment/lab21/late_select_joint.cbm
+!experiment/turn_range/
+experiment/turn_range/**
+!experiment/turn_range/bundle/
+!experiment/turn_range/bundle/*.cbm
+!experiment/turn_range/bundle/family.json
+!experiment/turn_range/front.csv

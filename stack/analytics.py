@@ -13,10 +13,7 @@ from labels_v1 import MINUTE_MS as M
 from mock_receiver import utc_ms
 from stack import schema as s
 from stack.db import Record, write
-from stack.policy import DECISION_POLICY as LEGACY_POLICY
-from stack.policy import displayed_decision
 from stack.runtime import Runtime
-from stack.secondary import DECISION_POLICY
 from stack.storage import frame, put
 
 Mode = Literal['api', 'demo']
@@ -77,7 +74,6 @@ def meta(rt: Runtime, mode: Mode | None = None) -> Record:
         return {
             'symbols': symbols,
             'profile': rt.profile,
-            'decision_policy': DECISION_POLICY,
             'versions': rt.versions,
             'source': source,
             'replay': replay,
@@ -103,9 +99,9 @@ def series(
 ) -> Record:
     if version not in rt.versions:
         raise HTTPException(404, 'unknown_model')
-    b, p, truth, d, r = s.bars.c, s.predictions.c, s.labels.c, s.decisions.c, s.reviews.c
+    b, p, truth, r = s.bars.c, s.predictions.c, s.labels.c, s.reviews.c
     tables = s.bars
-    for other in (s.predictions, s.labels, s.decisions, s.reviews):
+    for other in (s.predictions, s.labels, s.reviews):
         t = other.c
         on = and_(b.run == t.run, b.symbol == t.symbol, b.ts == t.ts)
         if 'version' in t and other in (s.predictions, s.reviews):
@@ -123,13 +119,10 @@ def series(
                 p.event,
                 p.state,
                 p.event_prob,
+                p.result['turn_score'].as_float().label('turn_score'),
                 p.state_prob,
                 truth.actual_event,
                 truth.actual_state,
-                truth.actual_decision,
-                d.decision,
-                p.result['decision_info'].label('decision_info'),
-                p.result['decision'].as_string().label('joint_decision'),
                 r.review,
             )
             .select_from(tables)
@@ -146,14 +139,10 @@ def series(
                     event=x.event,
                     state=x.state,
                     event_prob=x.event_prob,
+                    turn_score=x.turn_score,
                     state_prob=x.state_prob,
                     actual_event=x.actual_event,
                     actual_state=x.actual_state,
-                    actual_decision=x.actual_decision if x.decision_info else None,
-                    decision_info=x.decision_info,
-                    decision=x.joint_decision
-                    if x.decision_info
-                    else displayed_decision(x.event, x.decision),
                     review=x.review,
                 )
                 for x in reversed(rows)
@@ -177,9 +166,6 @@ def detail(rt: Runtime, mode: Mode | None, q: Selection, expected_run: str | Non
             .mappings()
             .one()
         )
-        decision = (
-            c.execute(select(s.decisions).filter_by(run=run, symbol=q.symbol, ts=q.ts)).mappings().first()
-        )
         actual = c.execute(
             select(s.labels).filter_by(run=run, symbol=q.symbol, ts=q.ts, version=LABEL_VERSION)
         ).first()
@@ -193,19 +179,8 @@ def detail(rt: Runtime, mode: Mode | None, q: Selection, expected_run: str | Non
     window = frame(q.symbol, q.ts, snap.matrix)
     with rt.lock:
         info = rt.engine.inspect(window, baseline=q.version == rt.engine.baseline_version)
-    decision_info = pred.result.get('decision_info')
     return dict(
         **info,
-        actual_decision=actual.actual_decision if actual and decision_info else None,
-        decision_info=decision_info,
-        raw_decision=decision.decision if decision else None,
-        decision=pred.result.get('decision')
-        if decision_info
-        else (displayed_decision(pred.event, decision.decision) if decision else None),
-        decision_version=decision_info['version']
-        if decision_info
-        else (decision.version if decision else None),
-        decision_policy=decision_info['policy'] if decision_info else (LEGACY_POLICY if decision else None),
         received_at=snap.received_at,
         created_at=pred.created_at,
         generated_at=snap.generated_at,

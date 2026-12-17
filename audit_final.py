@@ -24,9 +24,8 @@ from mock_receiver import MockReceiver
 from prepare import OUT, ROOT, save
 from score_period import metrics, predict_chunk, read_archive
 from signals64 import extra
-from stack.engine import _design
+from stack.engine import _design, Engine
 from stack.frozen import policy
-from threshold_study.validation import decision_scores
 from workflow import schedule
 
 Record = dict[str, Any]
@@ -58,7 +57,7 @@ def feature_parity(raw: pd.DataFrame, model: MockReceiver) -> Record:
     }
 
 
-def chunk(raw: pd.DataFrame, model: MockReceiver, spec: Record, name: str) -> pd.DataFrame:
+def chunk(raw: pd.DataFrame, model: MockReceiver) -> pd.DataFrame:
     b = raw.reset_index(drop=True)
     df = predict_chunk(b, model)
     idx = pd.MultiIndex.from_frame(b[['symbol', 'timestamp']]).get_indexer(
@@ -69,19 +68,6 @@ def chunk(raw: pd.DataFrame, model: MockReceiver, spec: Record, name: str) -> pd
     scale = _previous_atr(h, l, c)[idx - 63]
     valid = df.ty.ne(9)
     np.testing.assert_array_equal(valid, scale > 0)
-    df['target'] = np.where(valid, np.where((c[idx + 5] - c[idx]) * df.ty >= scale, df.ty, 0), 9)
-    active = df[valid & df.turn.ne(0)].rename(
-        columns={'prob': 'p_turn', 'candidate': 'side', 'up': 'direction2', 'down': 'direction0'}
-    )
-    if active.empty:
-        for key in ['joint', 'counter', 'product', 'turn_only']:
-            df[key] = 0
-        return df
-    for key, prob in decision_scores(name, active).items():
-        cuts = spec['cuts'].get(key, {})
-        limit = active.side.map({1: cuts.get('BUY', np.inf), -1: cuts.get('SELL', np.inf)})
-        df[key] = 0
-        df.loc[active.index, key] = np.where(prob >= limit, active.side, 0)
     return df
 
 
@@ -93,21 +79,53 @@ def compact(df: pd.DataFrame) -> Record:
         'direction': scores(confusion(df.dy.to_numpy(), df.direction.to_numpy()))['macro_f1'],
     }
     if len(z):
-        for task, key in [('ty', 'turn'), ('target', 'joint')]:
-            m = event_metrics(z[task].to_numpy(), z[key].to_numpy())
-            out.update(
-                {
-                    key + '_' + k: m[k]
-                    for k in ('event_f1', 'precision_events', 'recall_events', 'hits', 'alarms', 'events')
-                }
-            )
+        m = event_metrics(z.ty.to_numpy(), z.turn.to_numpy())
+        out.update(
+            {
+                'turn_' + k: m[k]
+                for k in ('event_f1', 'precision_events', 'recall_events', 'hits', 'alarms', 'events')
+            }
+        )
     return out
+
+
+def first_signals(data: pd.DataFrame) -> Record:
+    """Exact signed hits preceded by a false alert of that sign within five valid minutes."""
+    z = data.loc[data.ty.ne(9)].sort_values(['symbol', 'ts'])
+    t = z.ts.to_numpy()
+    names = z.symbol.to_numpy()
+    new = (np.diff(t) != 60000) | (names[1:] != names[:-1])
+    run = np.cumsum(np.r_[True, new])
+    y = z.ty.to_numpy()
+    call = z.turn.to_numpy()
+    hit = (call == y) & (y != 0)
+    wrong = (call != 0) & (call != y)
+    in_series = np.zeros(len(z), dtype=bool)
+    triple = (
+        (run[2:] == run[:-2])
+        & (call[2:] == call[1:-1])
+        & (call[1:-1] == call[:-2])
+        & wrong[2:]
+        & wrong[1:-1]
+        & wrong[:-2]
+    )
+    for start in range(3):
+        in_series[start : start + len(triple)] |= triple
+    early = np.zeros(len(z), dtype=bool)
+    for j in range(1, 6):
+        early[j:] |= wrong[:-j] & (call[:-j] == y[j:]) & (run[:-j] == run[j:])
+    return {
+        'hits': int(hit.sum()),
+        'fp_in_runs_3plus': int(in_series.sum()),
+        'preceded': int((hit & early).sum()),
+        'first': int((hit & ~early).sum()),
+    }
 
 
 def audit(archive: Path, name: str, dest: Path) -> None:
     days = FOLDS[name]['test']
     print('evaluating', name, days, flush=True)
-    with closing(MockReceiver()) as model:
+    with closing(MockReceiver(legacy=True)) as model:
         model.turn = DSModel('turn', fold=name, aligned=True)
         model.direction = DSModel('direction', fold=name)
         record = policy(name, model.turn, model.direction)
@@ -117,22 +135,17 @@ def audit(archive: Path, name: str, dest: Path) -> None:
         parity = feature_parity(raw, model)
         groups = raw.groupby('symbol').size().cumsum() // 80000
         data = pd.concat(
-            [chunk(g, model, spec, name) for _, g in raw.groupby(raw.symbol.map(groups))], ignore_index=True
+            [chunk(g, model) for _, g in raw.groupby(raw.symbol.map(groups))], ignore_index=True
         )
-    z = data.loc[data.ty.ne(9)]
     result = metrics(data)
-    result['decision'] = {
-        k: event_metrics(z.target.to_numpy(), z[k].to_numpy())
-        for k in ('joint', 'counter', 'product', 'turn_only')
-    }
     summary = pd.DataFrame({s: compact(g) for s, g in data.groupby('symbol')}).T
     summary.to_csv(dest / f'{name}_instruments.csv', index_label='symbol')
     report = {
         'days': days,
         'version': record['version'],
         'turn_cut': spec['turn_cut'],
-        'cuts': spec['cuts'],
         'feature_parity': parity,
+        'first_signals': first_signals(data),
         'pooled': result,
         'summary': compact(data),
         'by_day': {
@@ -141,6 +154,44 @@ def audit(archive: Path, name: str, dest: Path) -> None:
     }
     save(dest / f'{name}.json', report)
     print(name, report['summary'], flush=True)
+
+
+def production(archive: Path, dest: Path) -> None:
+    from stack.turn import BUDGET
+
+    service = Engine()
+    days = FOLDS['late']['test']
+    raw = read_archive(archive, midnight(days[0]), midnight(days[-1]) + DAY_MS)
+    groups = raw.groupby('symbol').size().cumsum() // 60000
+    with closing(MockReceiver(legacy=True)) as model:
+        data = pd.concat(
+            [predict_chunk(g, model, service.family) for _, g in raw.groupby(raw.symbol.map(groups))],
+            ignore_index=True,
+        )
+    z = data[data.ty != 9].copy()
+    valid = z.groupby('symbol').size()
+    fp = (z.turn.ne(0) & z.turn.ne(z.ty)).groupby(z.symbol).sum()
+    macro = float((60 * fp / valid).mean())
+    print('macro FP/h', macro, flush=True)
+    summary = compact(data)
+    base = compact(data.assign(turn=data.balance))
+    report = {
+        'version': service.version,
+        'budget': BUDGET,
+        'macro_fp_h': macro,
+        'summary': summary,
+        'balance': base,
+        'pooled': metrics(data),
+        'first_signals': first_signals(data),
+    }
+    save(dest / 'turn5.json', report)
+    print(summary, base, report['first_signals'], flush=True)
+    z = z.assign(fp=z.turn.ne(0) & z.turn.ne(z.ty), hit=z.turn.ne(0) & z.turn.eq(z.ty), events=z.ty.ne(0))
+    tab = z.groupby('symbol').agg(
+        n=('ts', 'size'), fp=('fp', 'sum'), hits=('hit', 'sum'), events=('events', 'sum')
+    )
+    tab['fp_h'] = 60 * tab.fp / tab.n
+    tab.to_csv(dest / 'turn5_instruments.csv')
 
 
 if __name__ == '__main__':
@@ -154,5 +205,8 @@ if __name__ == '__main__':
     directory = OUT / 'validation'
     directory.mkdir(exist_ok=True)
     schedule()
-    for fold in sys.argv[2:] or ['early', 'late']:
-        audit(archive, fold, directory)
+    if len(sys.argv) > 2:
+        for fold in sys.argv[2:]:
+            audit(archive, fold, directory)
+    else:
+        production(archive, directory)

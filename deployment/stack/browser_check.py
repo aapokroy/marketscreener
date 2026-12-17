@@ -27,7 +27,7 @@ def verify(page: Page, origin: str, folder: Path) -> None:
 
     def summary_rows(*, blind: bool = False) -> None:
         summary = page.locator('.summary')
-        for key in ('state', 'event', 'decision'):
+        for key in ('state', 'event'):
             expect(summary.get_by_test_id(key)).to_be_visible()
             fact = summary.get_by_test_id(key + '-fact')
             if blind:
@@ -42,10 +42,8 @@ def verify(page: Page, origin: str, folder: Path) -> None:
         expect(details).to_have_js_property('open', False)
         title.click()
         expect(details.locator('.prob').first).to_be_visible()
-        expect(details).to_contain_text('joint-1m-p225')
-        expect(details).to_contain_text('1 ATR')
         if screenshot:
-            capture('decision')
+            capture('probabilities')
         title.click()
         expect(details).to_have_js_property('open', False)
 
@@ -82,32 +80,13 @@ def verify(page: Page, origin: str, folder: Path) -> None:
     expect(inspect_current).to_be_visible()
     no_data_tables()
     summary_rows()
+    expect(page.locator('.summary .outcome:not(.captions)')).to_have_count(2)
     capture('market')
     forecast_info()
     expect(page.get_by_text('Подтверждение +2м')).to_have_count(0)
-    # Verify an actual BUY or SELL marker on the canvas as well as the legend.
-    decision_layer = page.get_by_role('button', name='BUY / SELL', exact=True)
-    expect(decision_layer).to_have_attribute('aria-pressed', 'false')
-    decision_layer.click()
-    expect(decision_layer).to_have_attribute('aria-pressed', 'true')
-    page.wait_for_function(
-        """() => [...document.querySelectorAll('.chart-wrap canvas')].some(canvas => {
-        if (!canvas.width || !canvas.height) return false
-        const pixels = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
-        for (let i = 0; i < pixels.length; i += 4) {
-            const rgb = (pixels[i] << 16) | (pixels[i + 1] << 8) | pixels[i + 2]
-            if (rgb === 0x9aa7ff || rgb === 0xf3a5f2) return true
-        }
-        return false
-    })""",
-        timeout=5000,
-    )
-    capture('decision-layer')
-    decision_layer.click()
-    expect(decision_layer).to_have_attribute('aria-pressed', 'false')
     inspect_current.click()
     expect(inspector).to_have_attribute('aria-selected', 'true')
-    expect(page.get_by_text('Вклад признаков · SHAP')).to_be_visible()
+    expect(page.locator('.attribution h2')).to_be_visible()
     summary_rows()
     expect(review).to_have_js_property('open', False)
     capture('inspector')
@@ -160,34 +139,10 @@ def verify(page: Page, origin: str, folder: Path) -> None:
     filters.click()
     expect(filters).to_have_attribute('aria-expanded', 'true')
     expect(page.get_by_text('Расхождения версий')).to_be_visible()
-    meta = page.request.get(origin + '/api/meta').json()
-    params = {'symbol': meta['symbols'][0], 'version': meta['versions'][0], 'limit': 600}
-    rows = page.request.get(origin + '/api/series', params=params).json()['rows']
-    for task, count, label in [
-        (
-            'Decision',
-            sum(
-                1
-                for row in rows
-                if row['actual_decision'] and row['decision_info']['reason'] != 'expired_horizon'
-            ),
-            'BUY',
-        ),
-    ]:
-        page.locator('.analysis-tasks').get_by_role('button', name=task, exact=True).click()
-        expect(page.get_by_title(f'Факт {label}, прогноз {label}', exact=True)).to_be_visible()
-        no_data_tables()
-        if filters.get_attribute('aria-expanded') == 'false':
-            filters.click()
-        expect(filters).to_have_attribute('aria-expanded', 'true')
-        expect(page.get_by_text('Расхождения версий')).to_have_count(0)
-        assert count > 0
-        expect(page.locator('.stats b').last).to_have_text(str(count))
-        capture('errors-' + label)
     page.get_by_role('button', name='Состояние', exact=True).click()
     expect(page.get_by_text('macro F1', exact=False)).to_be_visible()
     inspector.click()
-    expect(page.get_by_text('Вклад признаков · SHAP')).to_be_visible()
+    expect(page.locator('.attribution h2')).to_be_visible()
     summary_rows()
     capture('inspect')
     blind.click()
@@ -202,7 +157,7 @@ def verify(page: Page, origin: str, folder: Path) -> None:
     expect(review).to_have_js_property('open', False)
     show_review()
     page.get_by_role('button', name='Не уверен', exact=True).click()
-    draft = f'Локальная проверка · {rows[-1]["ts"]}'
+    draft = 'Локальная проверка прогноза'
     comment.fill(draft)
     page.get_by_title('Предыдущий прогноз').click()
     show_review()
@@ -233,7 +188,7 @@ def verify(page: Page, origin: str, folder: Path) -> None:
     capture('mobile-settings')
     inspector.click()
     expect(settings).to_be_hidden()
-    expect(page.get_by_text('Вклад признаков · SHAP')).to_be_visible()
+    expect(page.locator('.attribution h2')).to_be_visible()
     capture('mobile-inspector')
     page.locator('.summary').scroll_into_view_if_needed()
     capture('mobile-summary')

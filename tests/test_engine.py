@@ -43,6 +43,9 @@ class EngineTest(unittest.TestCase):
             set(actual),
             {
                 'predicted_turn_event',
+                'turn_score',
+                'turn_threshold',
+                'target_fp_hour',
                 'predicted_turn_state',
                 'event_probabilities',
                 'state_probabilities',
@@ -54,6 +57,9 @@ class EngineTest(unittest.TestCase):
         )
         expected_version = self.engine.baseline_version if baseline else self.engine.version
         self.assertEqual(actual['model_version'], expected_version)
+        self.assertEqual(actual['turn_score'], turn['score'])
+        self.assertEqual(actual['target_fp_hour'], 5.0)
+        self.assertEqual(actual['turn_threshold'], self.engine.turn.policy['cut'])
         self.assertEqual(actual['state_model_version'], state['modelVersion'])
         self.assertEqual(actual['event_model_version'], turn['modelVersion'])
         self.assertEqual(actual['predicted_turn_event'], EVENTS[turn['prediction'] + 1])
@@ -69,9 +75,9 @@ class EngineTest(unittest.TestCase):
         # Exclude model loading, envelope checks, transport and persistence from both paths.
         blocks = windows(250)
         with closing(MockReceiver()) as mock:
-            self.assertEqual(self.engine.source_version, mock.model_version)
-            mock.turn.policy['cut'] = self.engine.turn.policy['cut']
-            mock.turn.version = self.engine.turn.version
+            self.assertEqual(self.engine.version, mock.model_version)
+            self.assertEqual(mock.turn.version, self.engine.turn.version)
+            self.assertEqual(mock.turn.policy['cut'], self.engine.turn.policy['cut'])
             self.assertNotEqual(self.engine.version, self.engine.baseline_version)
             self.engine.predict(blocks[:1])
             mock.turn.predict(blocks[0])
@@ -94,14 +100,18 @@ class EngineTest(unittest.TestCase):
                     self.assertEqual(actual['feature_schema_version'], mock.feature_schema_version)
 
     def test_baseline_and_isolation(self) -> None:
-        direct, old = DSModel('direction'), DSModel('turn')
+        direct = DSModel('direction')
         blocks = windows(21)
         tiny = blocks[3].copy()
         tiny[['open', 'low', 'high', 'close']] *= 1e-7
         blocks.insert(5, tiny)
         batch = self.engine.predict(blocks, baseline=True)
         for actual, w in zip(batch, blocks, strict=True):
-            self.assert_scalar(actual, direct.predict(w), old.predict(w), True)
+            assert actual is not None
+            self.assertEqual(actual['model_version'], self.engine.baseline_version)
+            self.assertEqual(actual['predicted_turn_state'], STATES[direct.predict(w)['prediction'] + 1])
+            self.assertEqual(actual, self.engine.predict([w], baseline=True)[0])
+            self.assertIsNone(actual['target_fp_hour'])
         for baseline in (False, True):
             reference = self.engine.predict(blocks, baseline=baseline)
             swapped = [w.assign(rd_value=-9999.0) for w in blocks[::-1]]

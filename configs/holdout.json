@@ -3,12 +3,15 @@
   "role": "prospective, proposed, no observations yet",
   "start_utc": "2026-12-17T00:00:00Z",
   "stop_exclusive_utc": "2026-12-24T00:00:00Z",
-  "model_version": "joint-1m-v1/781c3ee0bade0fa6",
+  "model_version": "market-1m-v31/c54b7a9b27d8dc98",
   "label_version": "1.2.1",
   "feature_schema_version": "ohlcv-64x6-1m-v1.3.0",
-  "event_metric": "same-minute, same-sign event F1, exclude ATR=0",
+  "event_metric": "Fixed 5 FP/h target. Macro FP/h and large first-hit recall per ticker, J90. Exact sign and minute. Exclude ATR=0.",
   "direction_metric": "macro F1 over all three classes",
-  "support": [-63, 5],
+  "support": [
+    -63,
+    5
+  ],
   "stride_minutes": 1,
   "universe": "all supplied symbols, no filling, days must be represented",
   "rd": false,

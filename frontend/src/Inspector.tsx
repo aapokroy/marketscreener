@@ -125,7 +125,8 @@ export default function Inspector(props: Props) {
   const before = rows.filter((b) => b.ts < r.ts && b.state).at(-1)
   const after = rows.find((b) => b.ts > r.ts && b.state)
   const bars = useMemo(() => (d ? snapshotRows(d, r, blind) : []), [d, r, blind])
-  const values = Object.entries(d?.shap[task] ?? {})
+  const parts = task === 'event' ? d?.components : undefined
+  const values = Object.entries(parts ?? d?.shap[task] ?? {})
     .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
     .slice(0, 10)
   const max = Math.abs(values[0]?.[1] ?? 0) || 1
@@ -201,7 +202,6 @@ export default function Inspector(props: Props) {
                 selected={r.ts}
                 inspector
                 showActual={!blind}
-                showDecision={!!r.decision}
               />
               <details className="disclosure clock-info">
                 <summary>
@@ -286,12 +286,12 @@ export default function Inspector(props: Props) {
               <h2>Прогноз</h2>
               <span className="muted right">1м · {time(r.ts)}</span>
             </div>
-            <Signals row={r} detail={d} other={other} blind={blind} />
+            <Signals version={selection.version} row={r} detail={d} other={other} blind={blind} />
             {!blind && <ReviewForm key={draftKey(selection)} {...props} d={d} />}
           </section>
           <section className="panel attribution">
             <div className="line">
-              <h2 title="Вклад признаков в оценку модели">Вклады SHAP</h2>
+              <h2 title="Вклад признаков в оценку модели">{parts ? (selection.version.startsWith('local-balance') ? 'Оценка «Баланса»' : 'Балл при 5 FP/час') : 'Вклады SHAP'}</h2>
               <div className="seg right">
                 {(['event', 'state'] as const).map((t) => (
                   <button key={t} className={task === t ? 'active' : ''} onClick={() => setTask(t)}>
@@ -310,14 +310,14 @@ export default function Inspector(props: Props) {
                 </p>
               )}
             </div>
-            <details className="disclosure shap-detail">
+            <details className="disclosure shap-detail" open={!!parts}>
               <summary>
                 <ChevronDown size={14} />
-                {values.length ? 'Подробнее о SHAP' : 'Как принято решение'}
+                {values.length && !parts ? 'Подробнее о SHAP' : 'Как принято решение'}
               </summary>
               <div className="inset muted">
                 {contributions.slice(5)}
-                {values.length > 0 && (
+                {!parts && values.length > 0 && (
                   <p className="mt-2">
                     Базовый логит {amount(d.base_values[task])} · {values.length} самых сильных вкладов
                   </p>

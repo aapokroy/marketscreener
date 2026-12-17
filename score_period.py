@@ -26,6 +26,8 @@ from prepare import ROOT
 from signals64 import extra
 from stability_continuous import decide
 from window64 import COLUMNS
+from stack.turn import Turn, BUDGET, BALANCE_CUT
+from stack.turn_features import BASE, recent
 
 Payload = dict[str, Any]
 
@@ -68,7 +70,7 @@ def read_archive(path: Path, start: int, stop: int) -> pd.DataFrame:
     return raw.sort_values(['symbol', 'timestamp'], ignore_index=True)
 
 
-def predict_chunk(b: pd.DataFrame, receiver: MockReceiver) -> pd.DataFrame:
+def predict_chunk(b: pd.DataFrame, receiver: MockReceiver, family: Turn | None = None) -> pd.DataFrame:
     b = b.sort_values(['symbol', 'timestamp'], ignore_index=True)
     y = label_bars(b, cross_midnight=True)
     idx = np.flatnonzero(y.direction.notna())
@@ -84,12 +86,25 @@ def predict_chunk(b: pd.DataFrame, receiver: MockReceiver) -> pd.DataFrame:
     pred = decide(seq, direction.policy['weight'], direction.margin)
     row = pd.concat([x.iloc[idx], extra(b, use_rd=False).iloc[idx]], axis=1)
     row['ts'] = ts[idx]
-    t = oriented(row)
-    if list(t) != turn.model.feature_names_ or not np.isfinite(t.to_numpy()).all():
-        raise ValueError('bad feature schema')
-    side = row.side.to_numpy(dtype='int8')
-    p = turn.model.predict_proba(t, thread_count=2)[:, 1]
-    p[side == 0] = 0
+    side = row.side.to_numpy('int8')
+    detail: Payload = {}
+    if family is None:
+        t = oriented(row)
+        if list(t) != turn.model.feature_names_ or not np.isfinite(t.to_numpy()).all():
+            raise ValueError('bad feature schema')
+        p = turn.model.predict_proba(t, thread_count=2)[:, 1]
+        p[side == 0] = 0
+        calls = np.where(p >= turn.policy['cut'], side, 0)
+    else:
+        frame = pd.concat([row[BASE].reset_index(drop=True), recent(b, idx)], axis=1)
+        result = family.score(b, idx, frame)
+        p = result.event.to_numpy()
+        calls = np.where(result.score >= family.cut(BUDGET), side, 0)
+        detail = {
+            'turn_score': result.score.to_numpy(),
+            'sign_prob': result.up.to_numpy(),
+            'balance': np.where(result.balance >= BALANCE_CUT, side, 0),
+        }
     return pd.DataFrame(
         dict(
             symbol=b.symbol.to_numpy()[idx],
@@ -99,7 +114,8 @@ def predict_chunk(b: pd.DataFrame, receiver: MockReceiver) -> pd.DataFrame:
             momentum=np.where(row.mom_5.abs() >= 1, np.sign(row.mom_5), 0).astype('int8'),
             ty=y.turn.iloc[idx].to_numpy('int8', na_value=9),
             candidate=side,
-            turn=np.where(p >= turn.policy['cut'], side, 0),
+            turn=calls,
+            **detail,
             prob=p,
             up=post[idx, 2],
             down=post[idx, 0],
@@ -164,7 +180,7 @@ def main() -> None:
         )
     if args.output.exists():
         raise FileExistsError(args.output)
-    with closing(MockReceiver()) as receiver:
+    with closing(MockReceiver(legacy=True)) as receiver:
         if (
             protocol['model_version'] != receiver.model_version
             or protocol['label_version'] != LABEL_VERSION

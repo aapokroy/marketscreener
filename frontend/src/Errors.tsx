@@ -10,7 +10,6 @@ import {
   comparable,
   defaultFilters,
   diagnosed,
-  isSecondary,
   performance,
   percent,
   predicted,
@@ -26,12 +25,10 @@ echarts.use([BarChart, TooltipComponent, GridComponent, CanvasRenderer])
 const tasks = [
   ['event', 'Перелом'],
   ['state', 'Состояние'],
-  ['decision', 'Decision'],
 ] as const
 const scoreLabel = {
-  event: 'P(перелом)',
+  event: 'исходной оценке перелома',
   state: 'P(состояние)',
-  decision: 'Оценка Decision',
 }
 function Counts({ rows, task }: { rows: Row[]; task: AnalysisTask }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -72,11 +69,13 @@ function Counts({ rows, task }: { rows: Row[]; task: AnalysisTask }) {
 }
 export default function Errors({
   rows,
+  secondaryName,
   others,
   filters,
   setFilters,
 }: {
   rows: Row[]
+  secondaryName: string
   others?: Row[]
   filters: ErrorFilters
   setFilters: (next: ErrorFilters) => void
@@ -88,8 +87,6 @@ export default function Errors({
   ).length
   const patch = (change: Partial<ErrorFilters>) => setFilters(updateFilters(filters, change))
   const labels = CLASSES[task]
-  const secondary = isSecondary(task)
-  const available = task === 'decision' ? rows.some((r) => r.decision_info) : true
   const { alt, eligible } = useMemo(() => {
     const alt = new Map(others?.map((r) => [r.ts, r]))
     const median = (vals: number[]) => vals.sort((a, b) => a - b)[Math.floor(vals.length / 2)]
@@ -115,11 +112,10 @@ export default function Errors({
       eligible.map((r) => alt.get(r.ts)!),
       task,
     )
-  const unscored = task === 'decision' ? eligible.filter((r) => prob(r, task) == null).length : 0
   const metrics =
     task !== 'state'
       ? [
-          [task === 'decision' ? 'F1 · BUY / SELL' : 'event F1', 'f1'],
+          ['Строгий F1', 'f1'],
           ['Precision', 'precision'],
           ['Recall', 'recall'],
           ['События', 'truths'],
@@ -159,7 +155,7 @@ export default function Errors({
         </button>
         <div id="analysis-filters" className="analysis-filters" hidden={!expanded}>
           <label className="muted" title="Ограничивает выборку. Классы прогнозов не меняются.">
-            {scoreLabel[task]} ≥{' '}
+            {task === 'event' ? 'Исходная оценка перелома' : scoreLabel[task]} ≥{' '}
             <input
               type="number"
               min={0}
@@ -207,27 +203,20 @@ export default function Errors({
           </button>
         </div>
       </section>
-      {secondary && (
-        <p className="muted mt-2">
-          {!available
-            ? 'У выбранной версии за этот период нет таких прогнозов. Проверьте основную версию.'
-            : 'Только своевременные ответы с разметкой на t. В прогнозе NONE означает воздержание, в факте — отсутствие события.'}
-        </p>
-      )}
       {threshold > 0 && (
         <p className="muted mt-2">
           Метрики рассчитаны на окнах, прошедших фильтр по оценке выбранной версии. Классы остались исходными.
         </p>
       )}
       <div className="stats panel mt-3">
-        {[...metrics, [secondary ? 'С разметкой' : 'С оценкой', 'n']].map(([label, key]) => {
+        {[...metrics, ['С оценкой', 'n']].map(([label, key]) => {
           const format = (m: typeof current) =>
             ['n', 'truths', 'hits'].includes(key) ? String(m[key as 'n']) : percent(m[key as 'f1'])
           return (
             <div key={key}>
               {label}
               <b>{format(current)}</b>
-              {other && <small>Сравнение · {format(other)}</small>}
+              {other && <small>{secondaryName} · {format(other)}</small>}
             </div>
           )
         })}
@@ -266,16 +255,11 @@ export default function Errors({
         </section>
         <section className="panel">
           <div className="line">
-            <h2>{secondary ? 'Окна по оценке' : 'Окон по ' + scoreLabel[task]}</h2>
+            <h2>{'Окон по ' + scoreLabel[task]}</h2>
             <span className="up right">Совпали</span>
             <span className="down">Ошибки</span>
           </div>
           <Counts rows={eligible} task={task} />
-          {unscored > 0 && (
-            <p className="muted px-4 pb-3">
-              Воздержаний без оценки · {unscored}. Они входят в метрики, но отсутствуют на гистограмме.
-            </p>
-          )}
         </section>
       </div>
     </>

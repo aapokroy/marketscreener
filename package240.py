@@ -42,9 +42,10 @@ FILES = [
     'experiment/delivery/mock/contract.md',
     'experiment/rd_compare/early.json',
     'experiment/rd_compare/late.json',
-    'threshold_study/DECISIONS.md',
-    'threshold_study/template.html',
     'loadtest/README.md',
+    'experiment/lab21/demo-request.json',
+    'experiment/lab21/confirmation.json',
+    'experiment/lab21/false_turns.json',
 ]
 MODULES = [
     'aligned_features',
@@ -68,11 +69,9 @@ MODULES = [
     'signals64',
     'stability_continuous',
     'tf_bars',
-    'tf_combine',
     'tf_common',
     'tf_local',
     'tf_models',
-    'tf_stack_data',
     'train',
     'turn_candidate',
     'window64',
@@ -88,9 +87,12 @@ MODULES = [
 ]
 PATTERNS = [
     'stack/*.py',
+    'experiment/turn_range/bundle/*.cbm',
+    'experiment/turn_range/bundle/family.json',
+    'experiment/turn_range/front.csv',
+    'experiment/turn_range/periods.csv',
+    'experiment/turn_range/regimes.csv',
     'tests/test_*.py',
-    'threshold_study/*.py',
-    'lab21/*.py',
     'alembic/**/*.py',
     'frontend/src/**/*.tsx',
     'frontend/src/**/*.css',
@@ -113,15 +115,11 @@ PATTERNS = [
     'experiment/continuous64/*.json',
     'experiment/delivery/*candidate.*',
     'experiment/continuous64/*.cbm',
-    'experiment/multiframe/*.cbm',
+    'experiment/multiframe/*_direction.cbm',
+    'experiment/multiframe/*m_*_turn.cbm',
+    'experiment/multiframe/*h_*_turn.cbm',
     'experiment/multiframe/*metrics.json',
-    'experiment/multiframe/coverage.json', 'experiment/multiframe/*_short_combined.json',
-    'experiment/lab21/*.json',
-    'experiment/lab21/*.cbm',
-    'experiment/threshold_study/*.json',
-    'experiment/threshold_study/*.csv',
-    'experiment/threshold_study/README.md',
-    'experiment/threshold_study/index.html',
+    'experiment/multiframe/coverage.json',
 ]
 
 
@@ -132,13 +130,15 @@ def build() -> None:
         if not group:
             raise FileNotFoundError(pattern)
         paths.update(group)
-    paths -= set(map(Path, ['lab21/pack.py', 'stack/check_policy.py', 'threshold_study/final.py']))
     out = ROOT / 'output/defense'
     out.mkdir(parents=True, exist_ok=True)
     source = out / 'source'
     source.mkdir(exist_ok=True)
     weights = {p for p in paths if p.suffix == '.cbm'}
-    models = weights | {p for p in paths if p.parts[0] == 'manifests'}
+    models = weights | {p for p in paths if p.parts[0] == 'manifests'} | {
+        Path('experiment/turn_range/bundle/family.json'),
+        Path('experiment/turn_range/front.csv'),
+    }
     for path in sorted(paths):
         src = ROOT / path
         if not src.is_file() or src.resolve() != src or src.suffix in ('.sqlite', '.pkl', '.gz', '.zip'):

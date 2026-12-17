@@ -35,7 +35,7 @@ def main() -> None:
         (dest / 'tmp').mkdir()
         for item in [*ROOT.glob('*.py'), ROOT / 'label-definition.json', ROOT / 'alembic.ini']:
             shutil.copy2(item, dest / item.name)
-        for sub in ['stack', 'lab21', 'threshold_study', 'configs', 'manifests', 'alembic']:
+        for sub in ['stack', 'configs', 'manifests', 'alembic']:
             shutil.copytree(ROOT / sub, dest / sub, ignore=shutil.ignore_patterns('__pycache__'))
         (dest / 'experiment/delivery/mock').mkdir(parents=True)
         shutil.copy2(
@@ -44,6 +44,9 @@ def main() -> None:
         (dest / 'experiment/feature-schema.json').write_bytes(
             (ROOT / 'experiment/feature-schema.json').read_bytes()
         )
+        family = Path('experiment/turn_range')
+        shutil.copytree(ROOT / family / 'bundle', dest / family / 'bundle')
+        shutil.copy2(ROOT / family / 'front.csv', dest / family / 'front.csv')
         (dest / '.training').touch()
     if dest == ROOT or not (dest / '.training').exists():
         raise RuntimeError('Create a fresh isolated run with make prepare')
@@ -64,6 +67,7 @@ def main() -> None:
         run('workflow.py', *folds)
         run('manifest_service.py')
         run('audit_final.py', str(archive), *folds)
+        run('audit_final.py', str(archive))
         run('smoke.py')
 
 

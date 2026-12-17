@@ -55,7 +55,7 @@ age = Histogram(
 )
 windows = Counter('ms_windows', 'Validation and acceptance', ['status', 'reason'])
 predictions = Counter('ms_predictions', 'Published outputs of the primary model', ['task', 'label'])
-secondary_skips = Counter('ms_secondary_skips', 'Suppressed decisions', ['task', 'reason'])
+prediction_skips = Counter('ms_prediction_skips', 'Unavailable predictions', ['task', 'reason'])
 zero = Counter('ms_zero_volume', 'Windows ending with zero volume')
 revisions = Counter('ms_revisions', 'Revised candle observations', ['field'])
 delivery = Counter('ms_delivery', 'Local receiver', ['status'])
@@ -79,15 +79,11 @@ delivery.labels('mock_accepted')
 for _task, _classes in (
     ('event', ('TURN_UP', 'TURN_DOWN', 'NO_TURN')),
     ('state', ('SELL_HOLD', 'NEUTRAL', 'BUY_HOLD')),
-    ('decision', ('BUY', 'SELL', 'NONE')),
 ):
     for _label in _classes:
         predictions.labels(_task, _label)
-for _task, _reasons in (
-    ('event', ('zero_atr',)),
-    ('decision', ('no_turn', 'below_cut', 'expired_horizon', 'zero_atr', 'no_threshold')),
-):
+for _task, _reasons in (('event', ('zero_atr',)),):
     for _reason in _reasons:
-        secondary_skips.labels(_task, _reason)
+        prediction_skips.labels(_task, _reason)
 requests.labels('/predict', 'POST', '200')
 duration.labels('/predict')

@@ -74,32 +74,17 @@ class SyntheticUser(HttpUser):
                     response.failure('Unexpected prediction minute')
                     return
                 if expected != 'OK':
-                    if any(
-                        k in row
-                        for k in ('predicted_turn_event', 'confirmation', 'decision_info', 'decision')
-                    ):
+                    if any(k in row for k in ('predicted_turn_event', 'predicted_turn_state')):
                         response.failure('Unexpected signal for rejected window')
                         return
                     continue
-                t = item['windowEndTimestamp']
-                info = row.get('decision_info', {})
-                active = row.get('predicted_turn_event') in ('TURN_UP', 'TURN_DOWN')
-                if (
-                    'confirmation' in row
-                    or (info.get('threshold') is not None) != active
-                    or (info.get('score') is not None) != active
-                    or info.get('label_available_at') != t + 360000
-                    or info.get('policy') != 'joint-1m-p225'
-                    or 'decision' not in row
-                ):
-                    response.failure('Missing secondary output or incorrect target time')
+                if row.get('predicted_turn_state') not in ('BUY_HOLD', 'SELL_HOLD', 'NEUTRAL'):
+                    response.failure('Missing state')
                     return
-                if row['decision'] is not None and (
-                    (row['predicted_turn_event'], row['decision'])
-                    not in (('TURN_UP', 'BUY'), ('TURN_DOWN', 'SELL'))
-                    or info['reason'] is not None
-                    or info['score'] < info['threshold']
-                    or row['createdAt'] >= info['label_available_at']
+                if row.get('event_reason') != 'zero_atr' and row.get('predicted_turn_event') not in (
+                    'TURN_UP',
+                    'TURN_DOWN',
+                    'NO_TURN',
                 ):
-                    response.failure('Decision violated the release policy')
+                    response.failure('Missing event')
                     return

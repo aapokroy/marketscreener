@@ -45,7 +45,7 @@ def create_app() -> FastAPI:
         finally:
             db.dispose()
 
-    app = FastAPI(title='MarketScreener', version='2.4.0', lifespan=lifespan, docs_url=None, redoc_url=None)
+    app = FastAPI(title='MarketScreener', version='3.1.0', lifespan=lifespan, docs_url=None, redoc_url=None)
 
     def runtime() -> Runtime:
         return app.state.runtime
@@ -90,9 +90,8 @@ def create_app() -> FastAPI:
             'service_version': app.version,
             'profile': rt.profile,
             'model_version': rt.engine.version,
+            'turn_policy': rt.engine.spec,
             'turn_cut': rt.engine.turn.policy['cut'],
-            'decision_version': rt.secondary.decision_version,
-            'decision_cuts': rt.secondary.decision_cuts,
             'max_delay_ms': rt.delay,
             'label_version': LABEL_VERSION,
             'feature_schema_version': FEATURE_SCHEMA_VERSION,

@@ -1,77 +1,46 @@
 import { ChevronDown } from 'lucide-react'
 import {
-  decisionReasons,
-  decisionStatus,
-  percent,
-  predicted,
-  relativeTime,
+  balanceCut, fiveCut, percent,
   type Row,
   type Detail,
 } from './domain'
 import { Probabilities, Tag } from './shared'
 
-function Score({ score, threshold }: { score: number | null; threshold: number }) {
-  return (
-    <div className="kv" title={String(score ?? '—') + ' / ' + threshold}>
-      <span>Оценка / порог</span>
-      <span className="mono">
-        {percent(score, 2)} / {percent(threshold, 2)}
-      </span>
-    </div>
-  )
-}
 
 export function Signals({
-  row: current,
+  row,
+  version,
   detail,
-  other: comparison,
+  other,
   blind = false,
 }: {
+  version: string
   row: Row
   detail?: Detail
   other?: Row
   blind?: boolean
 }) {
-  const visible = (r: Row) => (blind && !r.decision_info && r.decision ? { ...r, decision: null } : r)
-  const row = visible(current)
-  const other = comparison && visible(comparison)
-  const decision = row.decision_info
-  const legacy = !blind && !decision && (detail?.decision_policy === 'same-turn-v1' || !!row.decision)
-  const at = (ts: number) => relativeTime(ts, row.ts)
-  const action = legacy ? row.decision : predicted(row, 'decision')
+  const original = version.startsWith('local-balance')
+  const mainName = original ? 'Баланс' : '5 FP/час'
+  const otherName = original ? '5 FP/час' : 'Баланс'
   const results = [
     { key: 'state', label: 'Состояние', value: row.state, fact: row.actual_state },
     { key: 'event', label: 'Перелом', value: row.event, fact: row.actual_event },
-    {
-      key: 'decision',
-      label: 'Decision',
-      hint: legacy
-        ? 'Архив'
-        : decision?.reason === 'expired_horizon'
-          ? decisionStatus(row)
-          : decision
-            ? 'Эксперимент'
-            : null,
-      late: decision?.reason === 'expired_horizon',
-      value: action,
-      fact: decision && row.actual_decision,
-    },
   ]
   return (
     <>
       <div className={'outcomes' + (blind ? ' blind' : '')}>
         <div className="outcome captions">
           <span />
-          <span>Модель</span>
+          <span>{mainName}</span>
           {!blind && <span>Факт</span>}
         </div>
-        {results.map(({ key, label, value, fact, hint, late }) => (
+        {results.map(({ key, label, value, fact }) => (
           <div className="outcome" key={key} data-testid={key}>
             <span>
               {label}
-              {hint && <small className={late ? 'late' : ''}>{hint}</small>}
             </span>
-            <span title={key === 'decision' ? decisionStatus(row, legacy) : undefined}>
+            <span>
               <Tag value={value} />
             </span>
             {!blind && (
@@ -83,7 +52,7 @@ export function Signals({
         ))}
         {other && (
           <div className="kv compare-outputs">
-            <span>Сравнение</span>
+            <span>{otherName}</span>
             <Tag value={other.state} />
             <Tag value={other.event} />
           </div>
@@ -108,70 +77,25 @@ export function Signals({
               />
             ) : (
               <p className="muted">
-                {task === 'state' ? 'P(состояние)' : 'P(перелом)'}{' '}
+                {task === 'state' ? 'P(состояние)' : 'Общая оценка 3C'}{' '}
                 {percent(task === 'state' ? row.state_prob : row.event_prob)}
               </p>
             )}
+            {task === 'event' && row.turn_score != null && (
+              <p className="muted">Балл {row.turn_score.toFixed(6)} · порог {(original ? balanceCut : fiveCut).toFixed(6)}</p>
+            )}
             {other && (
               <div className="kv">
-                <span>Сравнение · {percent(task === 'event' ? other.event_prob : other.state_prob)}</span>
+                <span>{otherName} · {task === 'event' ? (other.turn_score?.toFixed(6) ?? '—') : percent(other.state_prob)}</span>
                 <Tag value={other[task]} />
               </div>
             )}
           </section>
         ))}
         <p className="muted">
-          Показаны исходные вероятности. Для перелома применяем порог, для состояния учитываем четыре
+          Проценты перелома даёт общая вспомогательная модель. На графике каждый балл разделён на свой порог. Сигнал появляется от единицы. Для состояния учитываем четыре
           последние оценки и поправку на FLAT.
         </p>
-        <section className="breakdown">
-          <h3>Decision</h3>
-          {decision ? (
-            <>
-              {decision.threshold !== null && <Score score={decision.score} threshold={decision.threshold} />}
-              {decision.reason && <p className="muted">{decisionReasons[decision.reason]}</p>}
-              <p className="muted">
-                Перелом и сдвиг цены за пять минут минимум на 1 ATR в его сторону. NONE означает воздержание.
-              </p>
-              {!blind && (
-                <div className="kv">
-                  <span>Проверка не ранее</span>
-                  <span className="mono">{at(decision.label_available_at)} UTC</span>
-                </div>
-              )}
-              <p className="faint">{decision.version}</p>
-            </>
-          ) : legacy ? (
-            <>
-              <p className="muted">Архивный сигнал показывался при совпадении направления с переломом.</p>
-              {detail?.raw_decision && !row.decision && (
-                <p className="muted">
-                  Оценка {detail.raw_decision} скрыта.{' '}
-                  {row.event === 'NO_TURN'
-                    ? 'Перелом не предсказан.'
-                    : 'Знак прогноза перелома противоположный.'}
-                </p>
-              )}
-              <p className="faint">
-                {detail?.decision_policy} · {detail?.decision_version}
-              </p>
-            </>
-          ) : (
-            <p className="muted">У этой версии нет Decision.</p>
-          )}
-          {other && (
-            <div className="kv">
-              <span>Сравнение{other.decision_info ? ' · ' + percent(other.decision_info.score) : ''}</span>
-              {other.decision ? (
-                <Tag value={other.decision} />
-              ) : (
-                <span className={other.decision_info?.reason === 'expired_horizon' ? 'late' : undefined}>
-                  {decisionStatus(other)}
-                </span>
-              )}
-            </div>
-          )}
-        </section>
       </details>
     </>
   )

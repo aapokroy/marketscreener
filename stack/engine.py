@@ -9,7 +9,7 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from catboost import Pool
+from catboost import CatBoostClassifier, Pool
 from numpy.typing import NDArray
 
 from aligned_features import oriented
@@ -20,10 +20,19 @@ from labels_v1 import ATR_PERIOD, HISTORY, MINUTE_MS
 from mock_receiver import EVENTS, FEATURE_SCHEMA_VERSION, STATES
 from signals64 import extra
 from stability_continuous import decide
-from stack.frozen import policy
+from stack.turn import BALANCE_CUT, BUDGET, Turn
+from stack.turn_features import BASE, recent
 from window64 import COLUMNS
 
-BASELINE_SCHEMA = 'ohlcv-64x6-1m-v1.2.0'
+
+@dataclass(frozen=True)
+class EventHead:
+    model: CatBoostClassifier
+    version: str
+    policy: dict[str, float]
+    name: str = 'range'
+
+
 Payload = dict[str, Any]
 Float = NDArray[np.float64]
 Labels = NDArray[np.int8]
@@ -39,18 +48,19 @@ class InvalidFeatures(ValueError):
 
 @dataclass(frozen=True)
 class _Design:
+    block: pd.DataFrame
     state: pd.DataFrame
     event: pd.DataFrame
     side: Labels
     usable: NDArray[np.bool_]
 
 
-def _version(turn: DSModel, direction: DSModel, schema: str) -> str:
+def _version(turn: DSModel | EventHead, direction: DSModel, schema: str) -> str:
     versions = [turn.version, direction.version, schema]
     return 'joint-1m-v1/' + sha256(json.dumps(versions).encode()).hexdigest()[:16]
 
 
-def _design(windows: list[pd.DataFrame], direction: DSModel, turn: DSModel) -> _Design:
+def _design(windows: list[pd.DataFrame], direction: DSModel, turn: DSModel | EventHead) -> _Design:
     """Select only complete rows from concatenated runs. No lag can cross a block edge."""
     if any(len(w) != HISTORY or list(w) != ['symbol', 'timestamp', *COLUMNS] for w in windows):
         raise ValueError('invalid_window')
@@ -68,7 +78,10 @@ def _design(windows: list[pd.DataFrame], direction: DSModel, turn: DSModel) -> _
     )
     row = pd.concat([state.loc[end], extra(block, use_rd=False).iloc[end]], axis=1)
     row['ts'] = times[:, -1]
-    event = oriented(row) if turn.name == 'turn_aligned' else row[turn.model.feature_names_]
+    if isinstance(turn, EventHead):
+        event = pd.concat([row[BASE].reset_index(drop=True), recent(block, end)], axis=1)
+    else:
+        event = oriented(row) if turn.name == 'turn_aligned' else row[turn.model.feature_names_]
     invalid: set[int] = set()
     for x, head in [(state, direction), (event, turn)]:
         if list(x) != head.model.feature_names_:
@@ -84,10 +97,12 @@ def _design(windows: list[pd.DataFrame], direction: DSModel, turn: DSModel) -> _
     true_range = np.maximum(high[:, -ATR_PERIOD - 1 : -1], prev) - np.minimum(
         low[:, -ATR_PERIOD - 1 : -1], prev
     )
-    return _Design(state, event, row.side.to_numpy(dtype='int8'), true_range.mean(axis=1) > 0)
+    return _Design(block, state, event, row.side.to_numpy(dtype='int8'), true_range.mean(axis=1) > 0)
 
 
-def _shap(head: DSModel, x: pd.DataFrame, state_index: int | None = None) -> tuple[dict[str, float], float]:
+def _shap(
+    head: DSModel | EventHead, x: pd.DataFrame, state_index: int | None = None
+) -> tuple[dict[str, float], float]:
     pool = Pool(x, thread_count=1)
     values = head.model.get_feature_importance(data=pool, type='ShapValues', thread_count=1)[0]
     if state_index is not None:
@@ -100,15 +115,25 @@ class Engine:
 
     def __init__(self) -> None:
         self.direction = DSModel('direction')
-        self.turn = DSModel('turn', aligned=True)
-        self.baseline = DSModel('turn')
-        self.source_version = _version(self.turn, self.direction, FEATURE_SCHEMA_VERSION)
-        record = policy('late', self.turn, self.direction)
-        self.spec = record['policy']
-        self.version = record['version']
-        self.turn.policy = {**self.turn.policy, 'cut': self.spec['turn_cut']}
-        self.turn.version = 'turn-1m-v2/' + self.version.split('/')[-1]
-        self.baseline_version = _version(self.baseline, self.direction, BASELINE_SCHEMA + self.version)
+        self.family = Turn()
+        version = self.family.version
+        aux = self.family.old.models[0]
+        self.turn = EventHead(aux, f'{version}@{BUDGET}', {'cut': self.family.cut(BUDGET)})
+        self.baseline = EventHead(aux, 'balance/' + version.split('/')[-1], {'cut': BALANCE_CUT})
+        self.spec = {
+            'turn': self.turn.version,
+            'direction': self.direction.version,
+            'turn_cut': self.turn.policy['cut'],
+            'fp_hour': BUDGET,
+        }
+        self.source_version = version
+        self.version = (
+            'market-1m-v31/' + _version(self.turn, self.direction, FEATURE_SCHEMA_VERSION).split('/')[-1]
+        )
+        self.baseline_version = (
+            'local-balance/'
+            + _version(self.baseline, self.direction, FEATURE_SCHEMA_VERSION).split('/')[-1]
+        )
 
     def _states(self, design: _Design) -> tuple[Float, Labels]:
         head = self.direction
@@ -116,44 +141,55 @@ class Engine:
         return p[:, -1], decide(p, head.policy['weight'], head.margin)
 
     def predict(self, windows: list[pd.DataFrame], *, baseline: bool = False) -> list[Payload | None]:
+        return self.pair(windows)[int(baseline)]
+
+    def pair(self, windows: list[pd.DataFrame]) -> tuple[list[Payload | None], list[Payload | None]]:
         if not windows:
-            return []
-        turn = self.baseline if baseline else self.turn
-        design = _design(windows, self.direction, turn)
+            return [], []
+        design = _design(windows, self.direction, self.turn)
         probs, states = self._states(design)
-        event = np.zeros(len(windows))
-        active = design.side != 0
-        if active.any():
-            event[active] = turn.model.predict_proba(design.event.loc[active], thread_count=1)[:, 1]
+        frame = self.family.score(design.block, np.arange(63, len(design.block), 64), design.event)
+        event = frame.event.to_numpy()
+        up = frame.up.to_numpy()
         if not (
             np.isfinite(event).all()
             and ((event >= 0) & (event <= 1)).all()
+            and ((up >= 0) & (up <= 1)).all()
             and np.isfinite(probs).all()
             and ((probs >= 0) & (probs <= 1)).all()
             and np.allclose(probs.sum(axis=1), 1.0, atol=1e-9, rtol=0)
         ):
             raise ValueError('invalid_probabilities')
-        calls = np.where(event >= turn.policy['cut'], design.side, 0)
-        output: list[Payload | None] = []
-        for i, p in enumerate(event.tolist()):
-            sign = design.side[i]
-            event_p = [p if sign < 0 else 0.0, 1 - p, p if sign > 0 else 0.0]
-            output.append(
-                {
-                    'predicted_turn_event': EVENTS[calls[i] + 1] if design.usable[i] else None,
-                    **({} if design.usable[i] else {'event_reason': 'zero_atr'}),
-                    'predicted_turn_state': STATES[states[i] + 1],
-                    'event_probabilities': dict(zip(EVENTS, event_p, strict=True))
-                    if design.usable[i]
-                    else None,
-                    'state_probabilities': dict(zip(STATES, probs[i].tolist(), strict=True)),
-                    'model_version': self.baseline_version if baseline else self.version,
-                    'event_model_version': turn.version,
-                    'state_model_version': self.direction.version,
-                    'feature_schema_version': BASELINE_SCHEMA if baseline else FEATURE_SCHEMA_VERSION,
-                }
-            )
-        return output
+
+        def result(baseline: bool) -> list[Payload | None]:
+            turn = self.baseline if baseline else self.turn
+            score = frame['balance' if baseline else 'score'].to_numpy()
+            cut = turn.policy['cut']
+            calls = np.where(score >= cut, design.side, 0)
+            output: list[Payload | None] = []
+            for i, p in enumerate(event.tolist()):
+                event_p = [p * (1 - float(up[i])), 1 - p, p * float(up[i])]
+                output.append(
+                    {
+                        'predicted_turn_event': EVENTS[calls[i] + 1] if design.usable[i] else None,
+                        **({} if design.usable[i] else {'event_reason': 'zero_atr'}),
+                        'predicted_turn_state': STATES[states[i] + 1],
+                        'event_probabilities': dict(zip(EVENTS, event_p, strict=True))
+                        if design.usable[i]
+                        else None,
+                        'state_probabilities': dict(zip(STATES, probs[i].tolist(), strict=True)),
+                        'model_version': self.baseline_version if baseline else self.version,
+                        'event_model_version': turn.version,
+                        'turn_score': float(score[i]) if design.usable[i] else None,
+                        'turn_threshold': cut,
+                        'target_fp_hour': None if baseline else BUDGET,
+                        'state_model_version': self.direction.version,
+                        'feature_schema_version': FEATURE_SCHEMA_VERSION,
+                    }
+                )
+            return output
+
+        return result(False), result(True)
 
     def inspect(self, window: pd.DataFrame, *, baseline: bool = False) -> Payload:
         turn = self.baseline if baseline else self.turn
@@ -166,6 +202,7 @@ class Engine:
         side = int(design.side[0])
         event_shap: dict[str, float] = {}
         event_base = None
+        parts: dict[str, float] = {}
         if not design.usable[0]:
             note = 'ATR за предыдущие 30 минут равен нулю. Доступен только Direction.'
         elif not side:
@@ -176,16 +213,23 @@ class Engine:
         else:
             values.update(design.event.iloc[0].to_dict())
             event_shap, event_base = _shap(turn, design.event)
-            note = (
-                f'Экстремум прошёл отбор. SHAP события объясняет логит {EVENTS[side + 1]} '
-                f'до применения порога вероятности {turn.policy["cut"]:.6f}.'
-            )
+            row = self.family.score(design.block, np.array([63]), design.event).iloc[0]
+            score = float(row.balance if baseline else row.score)
+            cut = turn.policy['cut']
+            if baseline:
+                parts = {'Исходный балл': float(row.initial), 'Штраф за повтор': score - float(row.initial)}
+                note = '«Баланс» учитывает повтор за три минуты. '
+            else:
+                parts = {'Порог': cut, 'Отклонение от порога': score - cut}
+                note = 'Целевые 5 FP/час усредняются по инструментам. Учитываются повторы за пять минут. '
+            note += f'Балл {score:.6f} при пороге {cut:.6f}. Отношение к порогу {score / cut:.3f}. Сигнал при отношении от 1. SHAP события относится к вспомогательной оценке.'
         note += (
             f' SHAP состояния объясняет логит {STATES[state_index]} на последней свече '
             'до поправки на FLAT и гистерезиса по четырём оценкам.'
         )
         return {
             'features': values,
+            'components': parts,
             'shap': {'event': event_shap, 'state': state_shap},
             'base_values': {'event': event_base, 'state': state_base},
             'gate': bool(side),

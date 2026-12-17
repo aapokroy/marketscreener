@@ -37,7 +37,6 @@ import {
   defaultFilters,
   detailKey,
   draftKey,
-  isSecondary,
   parseEnd,
   displayTime,
   selectionAt,
@@ -146,12 +145,15 @@ function App() {
     })
   }
   const main = useQuery(series(version, true))
-  const singleVersion = page === 'errors' && isSecondary(filters.task)
-  const comparing = compare && !singleVersion && !!second
+  const primaryName = ver === 0 ? '5 FP/час' : 'Баланс'
+  const secondaryName = ver === 0 ? 'Баланс' : '5 FP/час'
+  const comparing = compare && !!second
   const alt = useQuery(series(second, comparing))
   const rows = main.data?.rows ?? empty
   const others = comparing ? alt.data?.rows : undefined
-  const current = selectionAt(rows, at, page === 'inspect')
+  const initial = symbol === 'ASTR' && !end && !replay?.playing &&
+    replay?.cursor === Date.parse('2026-10-26T04:24:00Z') ? replay.cursor - 63 * 60000 : undefined
+  const current = selectionAt(rows, at ?? initial, page === 'inspect')
   useEffect(() => {
     if (page !== 'inspect' || !rows.length || main.isPlaceholderData) return
     if (at == null) setAt(current?.ts)
@@ -262,8 +264,8 @@ function App() {
             </div>
           )}
           <div className="settings-status">
-            {ver !== 0 && <span>Базовая</span>}
-            {comparing && <span>Сравнение</span>}
+            <span>{primaryName}</span>
+            {comparing && <span>с {secondaryName}</span>}
             <span className={end ? 'fixed-end' : undefined}>
               {count / 60} ч{end && ' · до ' + end.replace('T', ' ') + ' UTC'}
             </span>
@@ -334,12 +336,10 @@ function App() {
           <Button
             size="sm"
             title={
-              singleVersion
-                ? 'Сравнение доступно для перелома и состояния на t'
-                : 'Сравнить версии моделей на тех же минутах'
+                'Сравнить версии моделей на тех же минутах'
             }
             variant={comparing ? 'secondary' : 'outline'}
-            disabled={!second || singleVersion}
+            disabled={!second}
             aria-pressed={comparing}
             onClick={() => {
               if (compare && filters.mismatch) setFilters(updateFilters(filters, { mismatch: false }))
@@ -456,9 +456,8 @@ function App() {
                       rows={view}
                       selected={chosen.ts}
                       pick={setAt}
-                      compare={others}
+                      compare={others} primaryName={primaryName} secondaryName={secondaryName}
                       overlay={tf === 1}
-                      showDecision={rows.some((r) => r.decision || r.decision_info)}
                     />
                   ) : (
                     <div className="empty">Недостаточно завершённых интервалов</div>
@@ -471,7 +470,7 @@ function App() {
                   </div>
                   {tf === 1 && current?.state ? (
                     <>
-                      <Signals row={current} detail={details.data} other={other} />
+                      <Signals version={version} row={current} detail={details.data} other={other} />
                       <Button className="cta" onClick={() => inspect(current.ts)}>
                         Разобрать прогноз <ChevronRight />
                       </Button>
@@ -527,7 +526,7 @@ function App() {
                     {alt.error ? 'Сравнение версий недоступно.' : 'Загрузка второй версии…'}
                   </div>
                 ) : (
-                  <Errors rows={rows} others={others} filters={filters} setFilters={setFilters} />
+                  <Errors secondaryName={secondaryName} rows={rows} others={others} filters={filters} setFilters={setFilters} />
                 )}
               </Suspense>
             </Tabs.Content>
@@ -566,12 +565,11 @@ function App() {
             двигает график.
           </p>
           <p>
-            Зелёный фон означает UP, красный DOWN, фон без заливки FLAT или отсутствие прогноза. Стрелки
-            показывают прогноз перелома на самой свече t, чёрные точки — фактическую разметку. Зелёный квадрат означает BUY,
-            красный — SELL. Слои переключаются в легенде.
+            «5 FP/час» использует порог, подобранный для среднего по инструментам на валидации. На каждом отдельном участке частота ошибок может отличаться. «Баланс» учитывает три предыдущие минуты, новая версия — пять. Зелёный фон означает UP, красный DOWN, фон без заливки FLAT или отсутствие прогноза. Стрелки
+            показывают прогноз основной модели, квадраты — второй модели, чёрные точки — строгую разметку. Маркер под свечой означает TURN_UP, над свечой — TURN_DOWN. Слои переключаются в легенде.
           </p>
           <p>
-            Вероятность перелома равна сумме TURN_UP и TURN_DOWN. Вероятность состояния относится к выбранному
+            На графике балл каждой модели разделён на её порог. От единицы модель выдаёт сигнал. Исходные баллы доступны в «Оценках и порогах». Фильтры анализа ошибок используют общую вспомогательную трёхклассовую оценку. Вероятность состояния относится к выбранному
             классу. Прогнозы используют пороги и могут отличаться от наиболее вероятного класса. Метка
             подтверждается после следующих пяти закрытий.
           </p>
@@ -581,13 +579,7 @@ function App() {
             комментариев. Черновики оценок хранятся до перезагрузки страницы.
           </p>
           <p>
-            Экспериментальная Decision использует мгновенный прогноз на t. Она оценивает совпадение перелома с
-            изменением цены за пять минут минимум на 1 ATR в его направлении. Нет перелома, не достигнут порог
-            или истёк горизонт — модель воздерживается. Сделки не выполняются.
-          </p>
-          <p>
-            Анализ ошибок учитывает только окна с готовой разметкой. Для Decision исключены запоздалые ответы
-            и архивные версии. F1 для переломов и решений учитывает оба знака события. Ошибка знака даёт
+            Анализ ошибок учитывает только окна с готовой разметкой. Зачёт строгий, без допуска по времени. F1 для переломов учитывает оба знака события. Ошибка знака даёт
             одновременно FP и FN. У состояния усредняется F1 трёх классов. Ручная оценка относится ко всему
             окну и не влияет на метрики.
           </p>

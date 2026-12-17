@@ -13,6 +13,8 @@ from hashlib import sha256
 from math import isclose
 from threading import Lock
 
+import numpy as np
+import pandas as pd
 from catboost import CatBoostError
 
 from continuous_data import MOMENTS
@@ -24,7 +26,11 @@ from ds64 import (
     read_item,
     timestamp,
 )
+from features import _computed
 from labels_v1 import MINUTE_MS
+from signals64 import extra
+from stack.turn import BUDGET, Turn
+from stack.turn_features import BASE, recent
 from train import NAMES
 
 OUTPUT_CONTRACT = 'marketscreener-mock-1m-v2'
@@ -75,6 +81,34 @@ def named(head: Payload, labels: tuple[str, ...]) -> tuple[str, dict[str, float]
     return labels[head['prediction'] + 1], probabilities
 
 
+class ScalarTurn:
+    """Scalar reference for the public mock, independent of the service batch adapter."""
+
+    def __init__(self) -> None:
+        self.family = Turn()
+        self.version = f'{self.family.version}@{BUDGET}'
+        self.policy = {'cut': self.family.cut(BUDGET)}
+
+    def predict(self, bars: pd.DataFrame) -> Payload:
+        b = bars.reset_index(drop=True)
+        idx = np.array([63])
+        design = pd.concat(
+            [_computed(b, 0).iloc[idx].astype('float32'), extra(b, use_rd=False).iloc[idx]], axis=1
+        )
+        frame = pd.concat([design[BASE].reset_index(drop=True), recent(b, idx)], axis=1)
+        if not frame.atr_pct.iloc[0]:
+            raise ValueError('zero_atr')
+        r = self.family.score(b, idx, frame).iloc[0]
+        p, u = float(r.event), float(r.up)
+        return {
+            'classes': [-1, 0, 1],
+            'probabilities': [p * (1 - u), 1 - p, p * u],
+            'prediction': int(r.side) if r.score >= self.policy['cut'] else 0,
+            'modelVersion': self.version,
+            'score': float(r.score),
+        }
+
+
 class MockReceiver:
     """One local recipient. Provide a persistent SQLite path to deduplicate across restarts."""
 
@@ -84,6 +118,7 @@ class MockReceiver:
         self,
         *,
         max_delay_ms: int = DEFAULT_MAX_DELAY_MS,
+        legacy: bool = False,
         db_path: str = ':memory:',
         clock_ms: Callable[[], int] | None = None,
     ) -> None:
@@ -91,18 +126,20 @@ class MockReceiver:
             raise ValueError('invalid_delay_limit')
         self.max_delay_ms = max_delay_ms
         self.clock_ms = clock_ms
-        self.turn = DSModel('turn', aligned=True)
+        self.turn = DSModel('turn', aligned=True) if legacy else ScalarTurn()
         self.direction = DSModel('direction')
         if (
             self.direction.name != 'direction_ols'
             or self.direction.model.feature_names_ != [*NAMES, *MOMENTS]
             or not 0 < self.direction.policy['weight'] <= 1
             or not 0 < self.direction.margin <= 1
-            or not 0 <= self.turn.policy['cut'] <= 1
+            or not 0 < self.turn.policy['cut']
         ):
             raise ValueError('incompatible_models')
         versions = [self.turn.version, self.direction.version, self.feature_schema_version]
         self.model_version = 'joint-1m-v1/' + sha256(json.dumps(versions).encode()).hexdigest()[:16]
+        if not legacy:
+            self.model_version = 'market-1m-v31/' + self.model_version.split('/')[-1]
         self._lock = Lock()
         self._db = sqlite3.connect(db_path, check_same_thread=False)
         try:
@@ -143,7 +180,8 @@ class MockReceiver:
             try:
                 direction = self.direction.predict(bars)
                 try:
-                    event, event_p = named(self.turn.predict(bars), EVENTS)
+                    head = self.turn.predict(bars)
+                    event, event_p = named(head, EVENTS)
                 except ValueError as error:
                     if str(error) != 'zero_atr':
                         raise
@@ -184,6 +222,12 @@ class MockReceiver:
                 'event_model_version': self.turn.version,
                 'state_model_version': self.direction.version,
             }
+            if isinstance(self.turn, ScalarTurn):
+                result.update(
+                    turn_score=head['score'] if event is not None else None,
+                    turn_threshold=self.turn.policy['cut'],
+                    target_fp_hour=BUDGET,
+                )
             # Accepted IDs only. Neither past bars nor past predictions enter inference.
             try:
                 with self._db:

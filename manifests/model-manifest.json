@@ -1,6 +1,6 @@
 {
-  "release": "MarketScreener-2.4.0",
-  "model_version": "joint-1m-v2/489fa11e2bf3d54c",
+  "release": "MarketScreener-3.1.0",
+  "model_version": "market-1m-v31/c54b7a9b27d8dc98",
   "schema": "ohlcv-64x6-1m-v1.3.0",
   "label_version": "1.2.1",
   "output_contract": "marketscreener-mock-1m-v2",
@@ -42,16 +42,24 @@
   "timeframe": "1m",
   "horizon": 0,
   "event": {
-    "version": "turn-1m-v2/489fa11e2bf3d54c",
+    "version": "turn-range/2c1abfb3fe76bbd1@5.0",
     "classes": [
       "TURN_DOWN",
       "NO_TURN",
       "TURN_UP"
     ],
-    "cut": 0.18151455989513518,
-    "estimator": "experiment/delivery/late_candidate.cbm",
+    "cut": 1.3324863143149943,
+    "estimator": "experiment/turn_range/bundle/family.json",
     "gate": "signals64.extra.side",
-    "unavailable": "zero_atr"
+    "unavailable": "zero_atr",
+    "fp_hour": 5.0,
+    "comparison": "local-balance/03f08fe3f7573c6e",
+    "balance_cut": 0.22031776786204213,
+    "probabilities": "auxiliary 3C",
+    "calibration_days": [
+      20,
+      21
+    ]
   },
   "state": {
     "version": "1.2.0/late/direction_ols/110c744b7acc172e",
@@ -70,9 +78,9 @@
     }
   },
   "files": {
-    "configs/holdout.json": "1ea53571e61452c33a212386171255dbe05f30f63a239fcd9232eed497789695",
+    "configs/holdout.json": "12c9e5a57166a2bfe54ab23968ff48c83d490c0f75bdcb9991cb6cc2e57ee770",
     "experiment/feature-schema.json": "91b7ba2e7f1c5cfb31dc85f9651200c1ec9dc260d0a0f5f26aa44126be9802b3",
-    "manifests/feature-schema.json": "266c477504625c951efa7568c8ca09ae624a4fc62db4c67b1a64e2ea8e3c5155",
+    "manifests/feature-schema.json": "b90d866e768069943139568853e6a6ad2d9520f3546c5bf7a684b418bbfcc3fe",
     "manifests/label-definition.json": "f98252a27dd51f89178630d6438fa1df48d88046ccf5d80b070d08d861bbbd7e",
     "manifests/dataset-manifest.json": "7bcda6c0af3187af492b34f4ccd242bc166ebad0ad57e9094147a6cee47ae872",
     "experiment/continuous64/late_direction_ols.cbm": "77d02e83b28e7ce56b9ca061248f2c44b99fd7c7b56c0a5dc9714dd113438c08",
@@ -81,20 +89,25 @@
     "experiment/continuous64/late_stability.json": "03461f2ed0858e2f78098f8b86f832ee0986e250e484a3e30d27925207b2d396",
     "experiment/delivery/late_candidate.cbm": "844578de53ed18031d4e26166a29b6c83b4d49c2054e281985752fe8ee24bd8c",
     "experiment/delivery/late_candidate.json": "3ae9f9a3a3b7f51454b77f08093fa1aad594526230772d6c43c4c31183af2f8d",
-    "manifests/service-model.json": "4d851fb1947aca8507e996a1f1dfff943d330907e4489cdfd3ce4a261eabe952",
-    "experiment/lab21/late_select_joint.cbm": "aaf865f9844c332e33ec633d410a61db37998fad110e9f3a630c5d7652889e89",
+    "manifests/service-model.json": "5842ef49390d0133a1c0d69fc923b4ead0bb69f4b225700e33e78d76937837fe",
     "experiment/continuous64/late_turn_0.cbm": "f65b5b5cca882bb31c3ce61e1cd9b7f64522e8fb650fa23a02a4ccec23c0e20f",
-    "experiment/continuous64/late_turn_0.json": "3ef54c7f70de2142f6c43cf32efa85401c244bfbbe6d64174fbcc223f80dda9e"
+    "experiment/continuous64/late_turn_0.json": "3ef54c7f70de2142f6c43cf32efa85401c244bfbbe6d64174fbcc223f80dda9e",
+    "experiment/turn_range/bundle/dm4.cbm": "e43e637f09bd77728f7bf6f9092923ded23c60d411993c5624245df33d0e1d70",
+    "experiment/turn_range/bundle/dm5.cbm": "28996cf41f0ddbb1bbc03a6dd76f7c430b31a110d5a39cd7e5e25762b842eefc",
+    "experiment/turn_range/bundle/dm7.cbm": "ba7fe44d0f6f50bd5d41e33aafffe582bc66da9fb9c59bcff922e51621b0932f",
+    "experiment/turn_range/bundle/dm6.cbm": "0f8e20e99939fa6af4d758dd72c1c4fa87ced3172330f131dec48b517d9ca15b",
+    "experiment/turn_range/bundle/dm2.cbm": "950afa431b4333562d56d5eef963c92a2f3dea8ffc1f327565a618a5a06bfdfb",
+    "experiment/turn_range/bundle/dm3.cbm": "66e808271bf345c509f6d9cad4b3c1403d58d1af5389834d9d04ba0c9b9bf195",
+    "experiment/turn_range/bundle/large.cbm": "d5af6e009511a49a76e29297e809e48a44fbfef84b36cfca53984533aeb7ad30",
+    "experiment/turn_range/bundle/dm1.cbm": "3700e763589d91a94bde4a8d6c7241de4a3fae79441663a3b6d97f2333132ee7",
+    "experiment/turn_range/bundle/dm0.cbm": "9b0efd8530d074bb9ea87113ca00a93809fb3134e419f391bc0eafa80f922386",
+    "experiment/turn_range/bundle/primary.cbm": "25f23b676a83fd40d0511ea5eb8dfb502d5ae4f94197c2493ede222fcd6dd50b",
+    "experiment/turn_range/bundle/sign.cbm": "f631f8002e5e1c7573594486c41228139500f7dc6d1f10cd504157be33ad603f",
+    "experiment/turn_range/bundle/family.json": "818ba98c9aa28283b94357730c9bd9cd634724782e0c92175bea83ac725cc621",
+    "experiment/turn_range/bundle/event.cbm": "dbc8587b4a3c666c8240efe208e13adfc707d642e409027d3dc491e0e5194bc7",
+    "experiment/turn_range/front.csv": "b947490cf2c119ef3997a196c3d386e6107872ada43795291c757ff06285d616",
+    "stack/turn.py": "c56787f5b691ac131c97bd1ea0155bd35f653d601e4934ebc1ae5b237b71b048",
+    "stack/turn_features.py": "a4a456141bfbbbe4d4708a2d1f9bb22a3a9bad27ab77f27948df20904f7df2e7"
   },
-  "base_version": "joint-1m-v1/781c3ee0bade0fa6",
-  "decision": {
-    "estimator": "experiment/lab21/late_select_joint.cbm",
-    "version": "joint-1m-p225/489fa11e2bf3d54c",
-    "cuts": {
-      "BUY": 0.20610222185117466,
-      "SELL": 0.2322762727337646
-    },
-    "horizon_minutes": 5,
-    "validation_precision_lower_bound": 0.225
-  }
+  "base_version": "turn-range/2c1abfb3fe76bbd1"
 }

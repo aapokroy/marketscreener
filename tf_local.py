@@ -14,13 +14,11 @@ import pandas as pd
 from catboost import CatBoostClassifier
 
 from continuous_data import past_moments
-from ds64 import CONTRACT, DSModel, generated_ms, read_item
 from features import inside_window
 from labels_v1 import MINUTE_MS
 from tf_bars import DEST, SHORT, TF, aggregate
-from tf_combine import combine, inputs
 from tf_models import compact
-from window64 import COLUMNS, validate
+from window64 import COLUMNS
 
 
 def verified(path: Path, digest: str) -> CatBoostClassifier:
@@ -138,111 +136,3 @@ class Higher:
                 raise ValueError('invalid_features')
             result[task] = model.predict_proba(design, thread_count=1)[0].tolist()
         return result
-
-
-class LocalDecision:
-    """Offline replay only. Never opens an external connection or emits orders."""
-
-    def __init__(self, fold: str = 'late') -> None:
-        self.direct = DSModel('direction', fold=fold, stabilize=False)
-        self.turn = DSModel('turn', fold=fold)
-        self.higher = {k: Higher(fold, k, 'short') for k in SHORT}
-        info = json.loads((DEST / f'{fold}_short_combined.json').read_text())
-        self.meta = info['decision']['multi']
-        self.net = verified(DEST / f'{fold}_short_multi_decision.cbm', self.meta['sha256'])
-
-    def score(self, bars: pd.DataFrame, as_of: int) -> dict[str, Any]:
-        validate(bars, 'READY', '1m', as_of - MINUTE_MS)
-        direct = self.direct.predict(bars)
-        turn = self.turn.predict(bars)
-        raw: dict[str, Any] = {
-            '1m': dict(
-                direction=direct['probabilities'],
-                turn=turn['probabilities'],
-                versions=dict(direction=direct['modelVersion'], turn=turn['modelVersion']),
-                available=as_of,
-            )
-        }
-        for size, model in self.higher.items():
-            agg = aggregate(bars, size)
-            raw[TF[size]] = model.score(agg.loc[agg.complete], as_of)
-        values = [
-            block[task][idx] for block in raw.values() for task in ('direction', 'turn') for idx in (0, 2)
-        ]
-        x = pd.DataFrame([values], columns=inputs('multi'), dtype='float32')
-        assert list(x) == self.net.feature_names_
-        prob = self.net.predict_proba(x, thread_count=1)
-        pred = int(combine(prob, self.meta['weight'])[0])
-        return dict(
-            symbol=direct['symbol'],
-            status='DRY_RUN',
-            inputs=raw,
-            windowEndTimestamp=as_of - MINUTE_MS,
-            decision=['SELL', None, 'BUY'][pred + 1],
-            prediction=pred,
-            probabilities=prob[0].tolist(),
-            version=self.meta['sha256'][:16],
-        )
-
-    def envelope(self, body: dict[str, Any], now: int) -> list[dict[str, Any]]:
-        if (
-            body.get('contractVersion') != CONTRACT
-            or body.get('featureColumns') != COLUMNS
-            or body.get('timeframe') != '1m'
-            or type(body.get('lookbackSteps')) is not int
-            or body.get('lookbackSteps') != 64
-            or not isinstance(body.get('items'), list)
-        ):
-            return [dict(status='NO_SIGNAL', reason='bad_schema')]
-        result = []
-        seen = set()
-        for item in body['items']:
-            try:
-                if not isinstance(item, dict):
-                    raise ValueError('invalid_item')
-                generated = generated_ms(body.get('generatedAt'))
-                bars = read_item(item, generated, now)
-                end = int(bars.timestamp.iloc[-1])
-                key = (item['symbol'], end)
-                if key in seen or end + MINUTE_MS > generated:
-                    raise ValueError('duplicate_or_open')
-                out = self.score(bars, end + MINUTE_MS)
-                versions = [
-                    out['version'],
-                    self.meta['weight'],
-                    *[block['versions'] for block in out['inputs'].values()],
-                ]
-                out.update(
-                    createdAt=now,
-                    contractVersion=CONTRACT,
-                    processingId=sha256(
-                        json.dumps([key, '1m', versions], sort_keys=True).encode()
-                    ).hexdigest(),
-                )
-                result.append(out)
-                seen.add(key)
-            except (ValueError, TypeError, OverflowError) as error:
-                result.append(dict(status='NO_SIGNAL', reason=str(error)))
-        return result
-
-
-if __name__ == '__main__':
-    import argparse
-    import sys
-    import time
-
-    parser = argparse.ArgumentParser(description='Replay a 1m model window on stdin. No external delivery.')
-    parser.add_argument('--as-of-ms', type=int)
-    args = parser.parse_args()
-    try:
-        body = json.load(sys.stdin)
-        if not isinstance(body, dict):
-            raise ValueError('bad_schema')
-        engine = LocalDecision()
-        response = engine.envelope(
-            body, time.time_ns() // 1_000_000 if args.as_of_ms is None else args.as_of_ms
-        )
-        print(json.dumps(response, allow_nan=False))
-    except (OSError, KeyError, ValueError) as exc:
-        print(json.dumps([dict(status='NO_SIGNAL', reason=str(exc))]))
-        sys.exit(1)

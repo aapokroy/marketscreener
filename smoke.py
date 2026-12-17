@@ -18,7 +18,7 @@ def smoke() -> None:
         rows = rt.receive(body, t)
         assert [r['status'] for r in rows] == ['OK', 'SKIP', 'ERROR']
         assert rt.receive(body, t)[0]['reason'] == 'duplicate'
-    assert 'decision_info' in rows[0] and len(rows[0]['state_probabilities']) == 3
+    assert len(rows[0]['event_probabilities']) == 3 and len(rows[0]['state_probabilities']) == 3
     if (ROOT / '.training').exists():
         save(ROOT / 'inference.json', rows)
     print('OK', rows[0]['model_version'], rows[0]['predicted_turn_state'])

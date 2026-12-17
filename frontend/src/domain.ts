@@ -9,19 +9,6 @@ export type Bar = {
 }
 export type EventName = 'TURN_UP' | 'TURN_DOWN' | 'NO_TURN'
 export type StateName = 'UP' | 'DOWN' | 'FLAT'
-export type DecisionInfo = {
-  score: number | null
-  threshold: number | null
-  policy: 'joint-1m-p225'
-  version: string
-  reason: 'zero_atr' | 'no_threshold' | 'no_turn' | 'below_cut' | 'expired_horizon' | null
-  label_available_at: number
-}
-type Outputs = {
-  decision: 'BUY' | 'SELL' | null
-  decision_info: DecisionInfo | null
-  actual_decision: 'BUY' | 'SELL' | 'NONE' | null
-}
 export type Review = 'correct' | 'wrong' | 'unsure' | null
 export type Annotation = { review: Review; comment: string }
 export type Selection = { run: string; symbol: string; version: string; ts: number }
@@ -36,20 +23,19 @@ export function updateDraft(drafts: Drafts, key: string, value?: Annotation): Dr
   return next
 }
 export type Row = Bar &
-  Outputs & {
+  {
     revised: boolean
     event: EventName | null
     state: StateName | null
     event_prob: number | null
+    turn_score?: number | null
     state_prob: number | null
     actual_event: EventName | null
     actual_state: StateName | null
     review: Review
   }
-export type Detail = Outputs & {
-  raw_decision: Row['decision']
-  decision_policy: string | null
-  decision_version: string | null
+export type Detail = {
+  components?: Record<string, number>
   window: Bar[]
   latest: Bar[]
   received_at: number
@@ -77,8 +63,7 @@ export type Meta = {
   demo_available: boolean
 }
 export type Task = 'event' | 'state'
-export type AnalysisTask = Task | 'decision'
-export const isSecondary = (task: AnalysisTask) => task === 'decision'
+export type AnalysisTask = Task
 export type ErrorFilters = {
   task: AnalysisTask
   threshold: number
@@ -105,12 +90,11 @@ const events = ['TURN_DOWN', 'NO_TURN', 'TURN_UP']
 export const CLASSES = {
   event: events,
   state: ['DOWN', 'FLAT', 'UP'],
-  decision: ['SELL', 'NONE', 'BUY'],
 }
 export const color = (v?: string | null) =>
-  v && ['BUY', 'UP', 'TURN_UP'].includes(v)
+  v && ['UP', 'TURN_UP'].includes(v)
     ? 'up'
-    : v && ['SELL', 'DOWN', 'TURN_DOWN'].includes(v)
+    : v && ['DOWN', 'TURN_DOWN'].includes(v)
       ? 'down'
       : 'neutral'
 export const percent = (v?: number | null, digits = 1) =>
@@ -128,20 +112,6 @@ export function relativeTime(ts: number, anchor: number) {
   return iso.slice(0, 10) === new Date(anchor).toISOString().slice(0, 10)
     ? time(ts)
     : iso.slice(8, 10) + '.' + iso.slice(5, 7) + ' ' + time(ts)
-}
-export const decisionReasons = {
-  zero_atr: 'Нулевой ATR. Доступно только направление',
-  no_threshold: 'Нет допустимого порога',
-  no_turn: 'На t нет прогноза перелома',
-  below_cut: 'Оценка ниже порога',
-  expired_horizon: 'Горизонт истёк до выдачи',
-}
-export function decisionStatus(row: Outputs, legacy = false): string {
-  if (row.decision_info?.reason === 'zero_atr' || row.decision_info?.reason === 'no_threshold') return 'Недоступно'
-  if (row.decision_info?.reason === 'expired_horizon') return 'Горизонт истёк'
-  if (row.decision) return row.decision
-  if (row.decision_info || legacy) return 'Воздержание'
-  return 'Нет данных'
 }
 
 export const utcInput = (ts: number) => new Date(ts).toISOString().slice(0, 16)
@@ -169,7 +139,7 @@ export function selectionAt(rows: Row[], at: number | undefined, inspecting: boo
   return rows.at(-1)
 }
 export const versionTitle = (version: string, index: number) =>
-  (index === 0 ? 'Основная' : index === 1 ? 'Базовая' : 'Версия') +
+  (index === 0 ? '5 FP/час' : index === 1 ? 'Баланс' : 'Версия') +
   ' · ' +
   version.split('/').at(-1)?.slice(0, 7)
 export function direction(value: string | null) {
@@ -189,9 +159,6 @@ export function asRow(b: Bar): Row {
     state: null,
     actual_event: null,
     actual_state: null,
-    decision: null,
-    decision_info: null,
-    actual_decision: null,
     event_prob: null,
     state_prob: null,
     review: null,
@@ -205,11 +172,8 @@ export function snapshotRows(d: Pick<Detail, 'window' | 'latest'>, r: Row, blind
     if (row.ts === r.ts) {
       row.state = r.state
       row.event = r.event
-      row.decision_info = r.decision_info
-      if (!blind || r.decision_info) row.decision = r.decision
       if (!blind) {
         row.actual_event = r.actual_event
-        row.actual_decision = r.actual_decision
       }
     }
     return row
@@ -237,28 +201,17 @@ export function aggregate(rows: Row[], minutes: number): Row[] {
   return result
 }
 export function actual(r: Row, task: AnalysisTask) {
-  if (task === 'decision') return r.actual_decision
   return task === 'event' ? r.actual_event : r.actual_state
 }
 export function prob(r: Row, task: AnalysisTask) {
-  if (task === 'decision') return r.decision_info?.score ?? null
   return task === 'event' ? r.event_prob : r.state_prob
 }
 export function predicted(r: Row, task: AnalysisTask) {
-  if (task === 'decision') {
-    const d = r.decision_info
-    if (!d || d.policy !== 'joint-1m-p225' || d.reason === 'expired_horizon' || d.reason === 'zero_atr' || d.reason === 'no_threshold') return null
-    if (d.reason === 'no_turn') return r.decision == null ? 'NONE' : null
-    if (d.score == null) return null
-    if (d.reason === 'below_cut') return r.decision == null ? 'NONE' : null
-    return r.decision
-  }
   return r[task]
 }
 export const diagnosed = (r: Row, task: AnalysisTask) => predicted(r, task) != null && actual(r, task) != null
 export function comparable(r: Row, other: Row | undefined, task: AnalysisTask) {
   return (
-    !isSecondary(task) &&
     !!other &&
     r.ts === other.ts &&
     diagnosed(r, task) &&
@@ -305,3 +258,6 @@ export function performance(rows: Row[], task: AnalysisTask) {
     recall: hits / truths,
   }
 }
+
+export const fiveCut = 1.3324863143149943
+export const balanceCut = 0.22031776786204213

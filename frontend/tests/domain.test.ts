@@ -135,7 +135,7 @@ test('drafts stay scoped to the run, ticker, minute and model, even if a save fi
 test('blind inspection uses the original 64 bars without confirmed labels or revised prices', () => {
   const window = Array.from({ length: 64 }, (_, i) => bar(i))
   const latest = window.map((b) => ({ ...b, close: b.close + 1 })).reverse()
-  const r: Row = { ...bar(63), event: 'TURN_UP', actual_event: 'TURN_DOWN', review: 'wrong', decision: 'BUY' }
+  const r: Row = { ...bar(63), event: 'TURN_UP', actual_event: 'TURN_DOWN', review: 'wrong' }
   const blind = snapshotRows({ window, latest }, r, true)
   assert.equal(blind.length, 64)
   assert.deepEqual(
@@ -144,7 +144,7 @@ test('blind inspection uses the original 64 bars without confirmed labels or rev
   )
   assert.ok(
     blind.every(
-      (b) => b.actual_event == null && b.actual_state == null && b.review == null && b.decision == null,
+      (b) => b.actual_event == null && b.actual_state == null && b.review == null,
     ),
   )
   assert.ok(blind.slice(0, 63).every((b) => b.event == null && b.state == null))
@@ -205,7 +205,7 @@ test('switching tasks clears score and version filters while preserving shared s
     vol: 'high',
     liquid: 'low',
   })
-  for (const task of ['state', 'decision'] as const) {
+  for (const task of ['state'] as const) {
     assert.deepEqual(updateFilters(event, { task }), { ...defaultFilters, task, vol: 'high', liquid: 'low' })
   }
   assert.deepEqual(updateFilters(event, { task: 'event' }), event)
