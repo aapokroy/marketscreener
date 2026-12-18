@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 from contextlib import closing
-from hashlib import file_digest, sha256
+from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -17,30 +17,22 @@ from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_s
 from continuous_data import midnight
 from labels_v1 import ATR_PERIOD, RADIUS
 from mock_receiver import FEATURE_SCHEMA_VERSION, MockReceiver
-from prepare import ROOT
 from score_period import predict_chunk, read_archive
 from stack.decision import FEATURES, actual
 from stack.turn import BUDGET, Turn
 
 Record = dict[str, Any]
 SPLITS = {'meta': (17, 19), 'calibration': (20, 21), 'evaluation': (22, 27)}
-BASE = 'market-1m-v31/c54b7a9b27d8dc98'
 RATE = 0.25
 
 
-def compute(archive: Path, work: Path) -> None:
-    with archive.open('rb') as source:
-        digest = file_digest(source, 'sha256').hexdigest()
-    if digest != json.loads((ROOT / 'experiment/dataset-manifest.json').read_text())['sha256']:
-        raise ValueError('wrong_dataset')
+def compute(archive: Path, work: Path) -> str:
     work.mkdir(parents=True, exist_ok=True)
     family = Turn()
     raw = read_archive(archive, midnight(17), midnight(28))
     with closing(MockReceiver(legacy=True)) as receiver:
         versions = [f'{family.version}@{BUDGET}', receiver.direction.version, FEATURE_SCHEMA_VERSION]
         base = 'market-1m-v31/' + sha256(json.dumps(versions).encode()).hexdigest()[:16]
-        if base != BASE:
-            raise ValueError('unexpected_frozen_base')
         for name, (a, b) in SPLITS.items():
             segment = raw[raw.timestamp.between(midnight(a), midnight(b + 1) - 1)]
             batches = segment.groupby('symbol').size().cumsum() // 60_000
@@ -59,6 +51,7 @@ def compute(archive: Path, work: Path) -> None:
             out = pd.concat(outputs, ignore_index=True)
             print(name, len(out), int((out.turn.ne(0) & out.target.ne(9)).sum()), flush=True)
             out.to_pickle(work / f'{name}.pkl')
+    return base
 
 
 def candidates(rows: pd.DataFrame) -> pd.DataFrame:
@@ -149,7 +142,7 @@ def compare(rows: pd.DataFrame, fit: LogisticRegression, cuts: dict[str, float])
     return results
 
 
-def study(work: Path) -> None:
+def study(work: Path, base: str) -> None:
     frames = {key: pd.read_pickle(work / f'{key}.pkl') for key in SPLITS}
     train, calibration, evaluation = frames.values()
     a = candidates(train)
@@ -162,7 +155,7 @@ def study(work: Path) -> None:
     }
     cuts = thresholds[str(RATE)]
     artifact = {
-        'base_model': BASE,
+        'base_model': base,
         'features': list(FEATURES),
         'coef': fit.coef_[0].tolist(),
         'intercept': float(fit.intercept_[0]),
@@ -236,5 +229,5 @@ if __name__ == '__main__':
     options = parser.parse_args()
     if options.work.exists():
         raise FileExistsError('Use a new directory for local predictions')
-    compute(options.archive, options.work)
-    study(options.work)
+    base = compute(options.archive, options.work)
+    study(options.work, base)

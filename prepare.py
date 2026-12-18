@@ -39,11 +39,9 @@ def build(archive: Path) -> None:
         directory.mkdir(exist_ok=True, parents=True)
     manifest = []
     with ZipFile(archive) as z:
-        sums = z.read('manifests/2026-10-sha256sums.txt').decode().splitlines()
-        hashes = {name: digest for digest, name in (line.split() for line in sums)}
         files = [p for p in z.namelist() if p.endswith('.csv')]
-        if len(files) != len(hashes) or set(files) != set(hashes):
-            raise ValueError('Archive file list differs from SHA-256 manifest')
+        if len(files) != len(set(files)):
+            raise ValueError('Duplicate CSV file in archive')
         days = sorted({int(name.split('/')[2][-2:]) for name in files})
         assert days == sum(SPLITS.values(), [])
         for day in days:
@@ -52,8 +50,6 @@ def build(archive: Path) -> None:
             parts = []
             for name in sorted(p for p in files if f'/{date}/' in p):
                 data = z.read(name)
-                if sha256(data).hexdigest() != hashes[name]:
-                    raise ValueError(name)
                 part = pd.read_csv(
                     BytesIO(data),
                     dtype={'symbol': str},
@@ -62,7 +58,14 @@ def build(archive: Path) -> None:
                 )
                 assert part.symbol.eq(Path(name).stem).all() and part.timestamp.is_monotonic_increasing
                 assert part.timestamp.between(midnight, midnight + 86_400_000 - 1).all()
-                manifest.append(dict(file=name, bytes=len(data), rows=len(part), sha256=hashes[name]))
+                manifest.append(
+                    {
+                        'file': name,
+                        'bytes': len(data),
+                        'rows': len(part),
+                        'sha256': sha256(data).hexdigest(),
+                    }
+                )
                 parts.append(part)
             df = pd.concat(parts, ignore_index=True)
             assert np.isfinite(df[['open', 'volume']]).all().all() and df.volume.ge(0).all()

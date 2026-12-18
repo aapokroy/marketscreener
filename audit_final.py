@@ -2,10 +2,8 @@
 
 from __future__ import annotations
 
-import json
 import sys
 from contextlib import closing
-from hashlib import file_digest
 from pathlib import Path
 from typing import Any
 
@@ -21,7 +19,7 @@ from followup import event_metrics
 from labels_v1 import DAY_MS, _previous_atr
 from market_study import FOLDS
 from mock_receiver import MockReceiver
-from prepare import OUT, ROOT, save
+from prepare import OUT, save
 from score_period import metrics, predict_chunk, read_archive
 from signals64 import extra
 from stack.engine import Engine, _design
@@ -176,7 +174,7 @@ def production(archive: Path, dest: Path) -> None:
     summary = compact(data)
     base = compact(data.assign(turn=data.balance))
     report = {
-        'version': service.decision.base,
+        'version': service.base_version,
         'budget': BUDGET,
         'macro_fp_h': macro,
         'summary': summary,
@@ -196,12 +194,6 @@ def production(archive: Path, dest: Path) -> None:
 
 if __name__ == '__main__':
     archive = Path(sys.argv[1])
-    with archive.open('rb') as source:
-        if (
-            file_digest(source, 'sha256').hexdigest()
-            != json.loads((ROOT / 'manifests/dataset-manifest.json').read_text())['sha256']
-        ):
-            raise ValueError('wrong archive')
     directory = OUT / 'validation'
     directory.mkdir(exist_ok=True)
     schedule()

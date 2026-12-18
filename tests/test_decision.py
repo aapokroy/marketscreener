@@ -67,6 +67,8 @@ def test_inclusive_cutoff_and_rejections(tmp_path: Path) -> None:
         'state_probabilities': {'UP': 0.2, 'DOWN': 0.1},
     }
     assert p.predict(dict(info, predicted_turn_event='TURN_DOWN'))['decision'] == 'SELL'
+    repacked = p.base.partition('/')[0] + '/repacked'
+    assert p.joint_version(repacked) != p.joint_version(p.base)
     with pytest.raises(ValueError, match='incompatible_decision_base'):
         p.joint_version('another-model')
     doc['features'].reverse()

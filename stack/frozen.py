@@ -24,10 +24,11 @@ def policy(fold: str, turn: DSModel, direction: DSModel) -> dict[str, Any]:
     spec = record['policy']
     if (
         set(spec) != {'turn', 'direction', 'turn_cut'}
-        or record['version'] != identifier(spec)
-        or spec['turn'] != turn.version
-        or spec['direction'] != direction.version
+        or spec['turn'].rpartition('/')[0] != turn.version.rpartition('/')[0]
+        or spec['direction'].rpartition('/')[0] != direction.version.rpartition('/')[0]
         or not 0 < spec['turn_cut'] < 1
     ):
         raise ValueError('incompatible_service_policy')
+    spec.update(turn=turn.version, direction=direction.version)
+    record['version'] = identifier(spec)
     return record

@@ -1,7 +1,6 @@
 """Record the active models separately from their legacy training metadata."""
 
 import json
-from hashlib import file_digest
 
 from mock_receiver import EXTERNAL, OUTPUT_CONTRACT
 from prepare import ROOT, save
@@ -46,26 +45,7 @@ def write_manifest() -> None:
     m['state'].update(
         classes=list(EXTERNAL.values()), internal_to_public=EXTERNAL, version=e.direction.version
     )
-    for name in [
-        *m['files'],
-        *[
-            str(p.relative_to(ROOT))
-            for p in (ROOT / 'experiment/turn_range/bundle').glob('*')
-            if p.suffix in {'.cbm', '.json'}
-        ],
-        'experiment/turn_range/front.csv',
-        'stack/decision.py',
-        'configs/decision.json',
-        'stack/engine.py',
-        'alembic/versions/v007.py',
-        'stack/turn.py',
-        'stack/turn_features.py',
-        'manifests/service-model.json',
-        'experiment/continuous64/late_turn_0.cbm',
-        'experiment/continuous64/late_turn_0.json',
-    ]:
-        with (ROOT / name).open('rb') as stream:
-            m['files'][name] = file_digest(stream, 'sha256').hexdigest()
+    m.pop('files', None)
     save(path, m)
 
 

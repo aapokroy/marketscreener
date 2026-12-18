@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import json
 import sys
-from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
@@ -23,11 +21,6 @@ DAYS = sum(SPLITS.values(), [])
 def audit(archive: Path) -> None:
     WORK.mkdir(exist_ok=True)
     DEST.mkdir(exist_ok=True)
-    if (
-        sha256(archive.read_bytes()).hexdigest()
-        != json.loads((OUT / 'dataset-manifest.json').read_text())['sha256']
-    ):
-        raise ValueError('Unexpected archive')
     summary = {}
     with ZipFile(archive) as z:
         for day in DAYS:

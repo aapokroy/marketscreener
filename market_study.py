@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import sys
-from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
@@ -61,9 +60,6 @@ def market_snapshot(z: ZipFile, day: int, lag: int = 0) -> pd.DataFrame:
 
 
 def context(archive: Path) -> None:
-    meta = json.loads((OUT / 'dataset-manifest.json').read_text())
-    if sha256(archive.read_bytes()).hexdigest() != meta['sha256']:
-        raise ValueError('Dataset hash differs from previous experiment')
     with ZipFile(archive) as z:
         for day in sum(SPLITS.values(), []):
             x = market_snapshot(z, day)

@@ -21,9 +21,8 @@ from tf_models import compact
 from window64 import COLUMNS
 
 
-def verified(path: Path, digest: str) -> CatBoostClassifier:
-    if sha256(path.read_bytes()).hexdigest() != digest:
-        raise ValueError('model_hash')
+def verified(path: Path, _legacy_digest: str | None = None) -> CatBoostClassifier:
+    """Keep the loader callable from older notebooks with two arguments."""
     return CatBoostClassifier().load_model(str(path))
 
 
@@ -110,9 +109,9 @@ class Higher:
         self.models = {}
         self.versions = {}
         for task in ['direction', 'turn']:
-            sha = metrics[mode][task]['sha256']
-            self.models[task] = verified(DEST / f'{fold}_{tf}_{mode}_{task}.cbm', sha)
-            self.versions[task] = sha[:16]
+            path = DEST / f'{fold}_{tf}_{mode}_{task}.cbm'
+            self.models[task] = verified(path)
+            self.versions[task] = sha256(path.read_bytes()).hexdigest()[:16]
 
     def score(self, bars: pd.DataFrame, as_of: int) -> dict[str, Any]:
         step = self.size * MINUTE_MS

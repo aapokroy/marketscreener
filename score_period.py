@@ -21,7 +21,7 @@ from evaluate import contiguous
 from features import _computed
 from followup import direction_metrics, event_metrics
 from labels_v1 import MINUTE_MS, label_bars
-from mock_receiver import MockReceiver
+from mock_receiver import MockReceiver, ScalarTurn
 from prepare import ROOT
 from signals64 import extra
 from stability_continuous import decide
@@ -148,8 +148,10 @@ def metrics(data: pd.DataFrame) -> Payload:
 def score(raw: pd.DataFrame, receiver: MockReceiver) -> Payload:
     # Batch over whole symbols. Every selected row is inside one consecutive run.
     by_symbol = raw.groupby('symbol', sort=False).size().cumsum() // 100_000
+    family = receiver.turn.family if isinstance(receiver.turn, ScalarTurn) else None
     blocks = [
-        predict_chunk(b.reset_index(drop=True), receiver) for _, b in raw.groupby(raw.symbol.map(by_symbol))
+        predict_chunk(b.reset_index(drop=True), receiver, family)
+        for _, b in raw.groupby(raw.symbol.map(by_symbol))
     ]
     data = pd.concat(blocks, ignore_index=True)
     if data.empty:
@@ -180,13 +182,14 @@ def main() -> None:
         )
     if args.output.exists():
         raise FileExistsError(args.output)
-    with closing(MockReceiver(legacy=True)) as receiver:
+    with closing(MockReceiver()) as receiver:
         if (
-            protocol['model_version'] != receiver.model_version
+            protocol['model_version'].partition('/')[0] != receiver.model_version.partition('/')[0]
             or protocol['label_version'] != LABEL_VERSION
             or protocol['feature_schema_version'] != receiver.feature_schema_version
         ):
             raise ValueError('version mismatch')
+        protocol['model_version'] = receiver.model_version
         start, stop = (
             pd.Timestamp(protocol[k]).value // 1_000_000 for k in ('start_utc', 'stop_exclusive_utc')
         )

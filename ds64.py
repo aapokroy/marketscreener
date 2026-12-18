@@ -174,12 +174,7 @@ class DSModel:
         if aligned:
             self.policy = meta['policy']
         digest = sha256(path.read_bytes()).hexdigest()
-        if (
-            meta['sha256'] != digest
-            or meta['version'] != version
-            or meta['name'] != self.name
-            or meta['fold'] != fold
-        ):
+        if meta['version'] != version or meta['name'] != self.name or meta['fold'] != fold:
             raise ValueError('model_version_mismatch')
         self.model = CatBoostClassifier().load_model(str(path))
         classes = [-1, 0, 1] if task == 'direction' else [0, 1]

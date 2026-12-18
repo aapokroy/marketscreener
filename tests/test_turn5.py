@@ -30,7 +30,7 @@ def test_turn_late_counts() -> None:
     folder = ROOT / 'experiment/validation'
     result = json.loads((folder / 'turn5.json').read_text())
     table = pd.read_csv(folder / 'turn5_instruments.csv')
-    assert result['version'] == Engine().decision.base
+    assert result['version'] == Engine().base_version
     assert result['budget'] == BUDGET
     assert table.n.sum() == result['summary']['eligible']
     assert table.hits.sum() == result['first_signals']['hits']

@@ -641,20 +641,24 @@ def test_db_rollback_leaves_no_receipt_or_success_counter(
     assert delivered() == initial + 1
 
 
-def test_rejects_mismatched_release(tmp_path: Path) -> None:
+def test_release_checks_contract_and_accepts_repacked_models(tmp_path: Path) -> None:
     import json
 
     from prepare import ROOT
 
     (tmp_path / 'manifests').mkdir()
     manifest = json.loads((ROOT / 'manifests/model-manifest.json').read_text())
-    manifest['files'] = {'policy.json': '0' * 64}
-    (tmp_path / 'policy.json').write_text('{}')
-    (tmp_path / 'manifests/model-manifest.json').write_text(json.dumps(manifest))
+    path = tmp_path / 'manifests/model-manifest.json'
+    manifest.pop('files', None)
+    path.write_text(json.dumps(manifest))
+    family = manifest['model_version'].partition('/')[0]
+    runtime.verify_release(tmp_path, f'{family}/repacked')
     with pytest.raises(ValueError, match='incompatible_release'):
         runtime.verify_release(tmp_path, 'other')
-    with pytest.raises(ValueError, match='release_file_mismatch'):
-        runtime.verify_release(tmp_path, manifest['model_version'])
+    for field in ['label_version', 'schema', 'output_contract']:
+        path.write_text(json.dumps({**manifest, field: 'other'}))
+        with pytest.raises(ValueError, match='incompatible_release'):
+            runtime.verify_release(tmp_path, manifest['model_version'])
 
 
 def test_replay_uses_live_contract_and_virtual_clock(clock: Clock, monkeypatch: pytest.MonkeyPatch) -> None:

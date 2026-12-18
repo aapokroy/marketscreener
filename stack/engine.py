@@ -129,9 +129,10 @@ class Engine:
         }
         self.source_version = version
         self.decision = Decision()
-        self.version = self.decision.joint_version(
+        self.base_version = (
             'market-1m-v31/' + _version(self.turn, self.direction, FEATURE_SCHEMA_VERSION).split('/')[-1]
         )
+        self.version = self.decision.joint_version(self.base_version)
         self.baseline_version = (
             'local-balance/'
             + _version(self.baseline, self.direction, FEATURE_SCHEMA_VERSION).split('/')[-1]

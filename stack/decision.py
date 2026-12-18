@@ -56,7 +56,7 @@ class Decision:
             raise ValueError('invalid_decision_model')
 
     def joint_version(self, base: str) -> str:
-        if self.base != base:
+        if self.base.partition('/')[0] != base.partition('/')[0]:
             raise ValueError('incompatible_decision_base')
         return 'market-1m-v32/' + sha256(f'{base}:{self.version}'.encode()).hexdigest()[:16]
 

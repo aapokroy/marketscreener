@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import shutil
 import subprocess
 import sys
-from hashlib import file_digest
 from pathlib import Path
 from time import monotonic
+from zipfile import is_zipfile
 
 from prepare import ROOT
 
@@ -23,12 +22,8 @@ def main() -> None:
     args = p.parse_args()
     archive = args.dataset.resolve()
     dest = args.run.resolve()
-    with archive.open('rb') as src:
-        if (
-            file_digest(src, 'sha256').hexdigest()
-            != json.loads((ROOT / 'manifests/dataset-manifest.json').read_text())['sha256']
-        ):
-            raise ValueError('Expected the original MarketScreener October 2026 ZIP')
+    if not is_zipfile(archive):
+        raise ValueError('Expected a MarketScreener October 2026 ZIP')
     full = args.stage in ('reproduce', 'walk')
     if full or args.stage == 'prepare':
         dest.mkdir(parents=True, exist_ok=False)

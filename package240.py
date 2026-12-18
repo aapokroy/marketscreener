@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from hashlib import file_digest
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
@@ -137,11 +136,15 @@ def build() -> None:
     source = out / 'source'
     source.mkdir(exist_ok=True)
     weights = {p for p in paths if p.suffix == '.cbm'}
-    models = weights | {p for p in paths if p.parts[0] == 'manifests'} | {
-        Path('experiment/turn_range/bundle/family.json'),
-        Path('experiment/turn_range/front.csv'),
-        Path('configs/decision.json'),
-    }
+    models = (
+        weights
+        | {p for p in paths if p.parts[0] == 'manifests'}
+        | {
+            Path('experiment/turn_range/bundle/family.json'),
+            Path('experiment/turn_range/front.csv'),
+            Path('configs/decision.json'),
+        }
+    )
     for path in sorted(paths):
         src = ROOT / path
         if not src.is_file() or src.resolve() != src or src.suffix in ('.sqlite', '.pkl', '.gz', '.zip'):
@@ -150,7 +153,6 @@ def build() -> None:
             target = source / path
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(src.read_bytes())
-    hashes = []
     for name, group in [('models', models), ('release', paths)]:
         target = out / f'marketscreener-{name}.zip'
         with ZipFile(target, 'w', compression=ZIP_DEFLATED) as z:
@@ -158,10 +160,7 @@ def build() -> None:
                 z.write(ROOT / path, str(Path('marketscreener') / path))
         with ZipFile(target) as z:
             assert z.testzip() is None and len(z.namelist()) == len(group)
-        with target.open('rb') as f:
-            hashes.append(file_digest(f, 'sha256').hexdigest() + '  ' + target.name)
-    (out / 'SHA256SUMS').write_text('\n'.join(hashes) + '\n')
-    print(len(paths), len(weights), hashes)
+    print(len(paths), len(weights))
 
 
 if __name__ == '__main__':
