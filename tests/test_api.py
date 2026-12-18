@@ -591,9 +591,7 @@ def test_reconcile_export_by_symbol_and_utc_minute(clock: Clock, tmp_path: Path)
         data.loc[data.index[-1], 'volume'] += 1
         with ZipFile(archive, 'w') as z:
             day = datetime.fromtimestamp(key['ts'] / 1000, tz=UTC).date()
-            for date, part in data.groupby(
-                data.timestamp.map(lambda t: datetime.fromtimestamp(t / 1000, tz=UTC).date())
-            ):
+            for date, part in data.groupby(pd.to_datetime(data.timestamp, unit='ms', utc=True).dt.date):
                 z.writestr(f'raw/{date}/001.csv', part.to_csv(index=False))
                 z.writestr(
                     f'raw/{date}/002.csv',
@@ -609,6 +607,16 @@ def test_reconcile_export_by_symbol_and_utc_minute(clock: Clock, tmp_path: Path)
         assert result['changed_rd_rows'] == 1
         assert result['changed_last_ohlcv'] == 1 and result['changed_earlier_ohlcv'] == 1
         assert result['changed_ohlcv_rows'] == 2
+        # A flat revision removes Turn, but Direction is still comparable.
+        flat = synthetic('ZERO', 78).assign(symbol='001')
+        with ZipFile(archive, 'w') as z:
+            for date, part in flat.groupby(pd.to_datetime(flat.timestamp, unit='ms', utc=True).dt.date):
+                z.writestr(f'raw/{date}/001.csv', part.to_csv(index=False))
+        with rt.db.connect() as conn:
+            revised = reconcile(conn, rt.engine, archive, day)['counts']
+        assert revised['revised_to_skip'] == 1
+        assert revised['event_flips'] == 0
+        assert revised['state_flips'] == revised['either_flips'] == 1
         assert detail(c, key) == before
 
 

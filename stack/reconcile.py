@@ -130,10 +130,10 @@ def reconcile(c: Connection, model: Engine, path: Path, day: date, *, demo: bool
             revised.append(frame(row.symbol, row.ts, final[i].tolist()))
             originals.append((row.event, row.state))
         for output, (event, state) in zip(model.predict(revised), originals, strict=True):
-            if output is None:
+            revised_event = output['predicted_turn_event']
+            if event is not None and revised_event is None:
                 counts['revised_to_skip'] += 1
-                continue
-            event_flip = output['predicted_turn_event'] != event
+            event_flip = event is not None and revised_event is not None and revised_event != event
             state_flip = output['predicted_turn_state'] != state
             counts['event_flips'] += int(event_flip)
             counts['state_flips'] += int(state_flip)
