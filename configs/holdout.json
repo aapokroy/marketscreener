@@ -3,7 +3,7 @@
   "role": "prospective, proposed, no observations yet",
   "start_utc": "2026-12-17T00:00:00Z",
   "stop_exclusive_utc": "2026-12-24T00:00:00Z",
-  "model_version": "market-1m-v31/c54b7a9b27d8dc98",
+  "model_version": "market-1m-v32/d305a18cad554db8",
   "label_version": "1.2.1",
   "feature_schema_version": "ohlcv-64x6-1m-v1.3.0",
   "event_metric": "Fixed 5 FP/h target. Macro FP/h and large first-hit recall per ticker, J90. Exact sign and minute. Exclude ATR=0.",
@@ -15,5 +15,6 @@
   "stride_minutes": 1,
   "universe": "all supplied symbols, no filling, days must be represented",
   "rd": false,
-  "retune": false
+  "retune": false,
+  "decision_metric": "Precision and full recall for signed 1 ATR moves over five minutes, fixed validation threshold. No parameter selection on new observations."
 }

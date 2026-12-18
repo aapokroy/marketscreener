@@ -1,8 +1,8 @@
 [
   {
-    "contractVersion": "marketscreener-mock-1m-v2",
+    "contractVersion": "marketscreener-mock-1m-v3",
     "status": "OK",
-    "processingId": "553290056e7d0be262f9828fb93cbd418fad4c155c903d684613f2a316edeb97",
+    "processingId": "09a361578b7739b1253e7f7e14cd7a12af9940f4a5ff5c6c869c25002c963f53",
     "symbol": "DEMO",
     "timeframe": "1m",
     "windowEndTimestamp": 1792713600000,
@@ -24,22 +24,27 @@
       "NEUTRAL": 0.2407423796662535,
       "BUY_HOLD": 0.007363128529775785
     },
-    "model_version": "market-1m-v31/c54b7a9b27d8dc98",
+    "model_version": "market-1m-v32/d305a18cad554db8",
     "feature_schema_version": "ohlcv-64x6-1m-v1.3.0",
     "event_model_version": "turn-range/2c1abfb3fe76bbd1@5.0",
     "state_model_version": "1.2.0/late/direction_ols/110c744b7acc172e",
     "turn_score": 0.25547697135690645,
     "turn_threshold": 1.3324863143149943,
-    "target_fp_hour": 5.0
+    "target_fp_hour": 5.0,
+    "decision": null,
+    "decision_reason": "no_turn",
+    "decision_probability": null,
+    "decision_threshold": 0.35876813406460684,
+    "decision_model_version": "decision-1m-v1/8651203bad249d3c"
   },
   {
-    "contractVersion": "marketscreener-mock-1m-v2",
+    "contractVersion": "marketscreener-mock-1m-v3",
     "status": "SKIP",
     "reason": "gap_detected",
     "symbol": "WAIT"
   },
   {
-    "contractVersion": "marketscreener-mock-1m-v2",
+    "contractVersion": "marketscreener-mock-1m-v3",
     "status": "ERROR",
     "reason": "invalid_matrix",
     "symbol": "BAD"

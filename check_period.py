@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import json
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 from zipfile import ZipFile
 
 import numpy as np
@@ -34,40 +34,40 @@ def synthetic(symbol: str, length: int) -> pd.DataFrame:
         volume.fill(0)
     opening = np.r_[close[0], close[:-1]]
     bars = pd.DataFrame(
-        dict(
-            symbol=symbol,
-            timestamp=START + i * MINUTE,
-            rd_value=i * 0.125,
-            open=opening,
-            high=np.maximum(close, opening) + width,
-            low=np.minimum(close, opening) - width,
-            close=close,
-            volume=volume,
-        )
+        {
+            'symbol': symbol,
+            'timestamp': START + i * MINUTE,
+            'rd_value': i * 0.125,
+            'open': opening,
+            'high': np.maximum(close, opening) + width,
+            'low': np.minimum(close, opening) - width,
+            'close': close,
+            'volume': volume,
+        }
     )
     return bars.drop(75) if symbol == 'Q' else bars
 
 
 def envelope(window: pd.DataFrame) -> Payload:
     end = int(window.timestamp.iloc[-1])
-    item = dict(
-        symbol=window.symbol.iloc[-1],
-        state='READY',
-        reason=None,
-        pointsCollected=len(window),
-        expectedPoints=64,
-        windowStartTimestamp=int(window.timestamp.iloc[0]),
-        windowEndTimestamp=end,
-        features=window[FIELDS].to_numpy(float).tolist(),
-    )
-    return dict(
-        contractVersion='model-window-64x6-v1',
-        timeframe='1m',
-        lookbackSteps=64,
-        featureColumns=FIELDS,
-        generatedAt=end + MINUTE,
-        items=[item],
-    )
+    item = {
+        'symbol': window.symbol.iloc[-1],
+        'state': 'READY',
+        'reason': None,
+        'pointsCollected': len(window),
+        'expectedPoints': 64,
+        'windowStartTimestamp': int(window.timestamp.iloc[0]),
+        'windowEndTimestamp': end,
+        'features': window[FIELDS].to_numpy(float).tolist(),
+    }
+    return {
+        'contractVersion': 'model-window-64x6-v1',
+        'timeframe': '1m',
+        'lookbackSteps': 64,
+        'featureColumns': FIELDS,
+        'generatedAt': end + MINUTE,
+        'items': [item],
+    }
 
 
 class PeriodTest(unittest.TestCase):
@@ -97,24 +97,33 @@ class PeriodTest(unittest.TestCase):
                 row = batch.loc[(symbol, end)]
                 window = history.loc[end - 63 * MINUTE : end]
                 (result,) = self.receiver.score_envelope(envelope(window), now_ms=end + MINUTE)
+                self.assertEqual(result['contractVersion'], 'marketscreener-mock-1m-v2')
+                self.assertNotIn('decision', result)
+                self.assertEqual(result['status'], 'OK')
+                state = ('SELL_HOLD', 'NEUTRAL', 'BUY_HOLD')[int(row.direction) + 1]
+                self.assertEqual(result['predicted_turn_state'], state)
                 if symbol == 'ZERO':
                     self.assertEqual(row.ty, 9)
-                    self.assertEqual((result['status'], result['reason']), ('SKIP', 'zero_atr'))
-                    self.assertNotIn('event_probabilities', result)
-                    self.assertNotIn('state_probabilities', result)
+                    self.assertEqual(result['event_reason'], 'zero_atr')
+                    self.assertIsNone(result['predicted_turn_event'])
+                    self.assertIsNone(result['event_probabilities'])
+                    self.assertIn(state, result['state_probabilities'])
                     continue
-                self.assertEqual(result['status'], 'OK')
                 self.assertEqual((result['symbol'], result['windowEndTimestamp']), (symbol, end))
                 self.assertEqual(result['price'], window.close.iloc[-1])
-                state = ('DOWN', 'FLAT', 'UP')[int(row.direction) + 1]
                 event = ('TURN_DOWN', 'NO_TURN', 'TURN_UP')[int(row.turn) + 1]
-                self.assertEqual(
-                    (result['predicted_turn_state'], result['predicted_turn_event']), (state, event)
-                )
+                self.assertEqual(result['predicted_turn_event'], event)
                 p = result['state_probabilities']
                 q = result['event_probabilities']
                 np.testing.assert_allclose(
-                    [p['DOWN'], p['FLAT'], p['UP'], q['TURN_DOWN'], q['NO_TURN'], q['TURN_UP']],
+                    [
+                        p['SELL_HOLD'],
+                        p['NEUTRAL'],
+                        p['BUY_HOLD'],
+                        q['TURN_DOWN'],
+                        q['NO_TURN'],
+                        q['TURN_UP'],
+                    ],
                     [
                         row.down,
                         1 - row.down - row.up,

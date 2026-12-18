@@ -11,6 +11,7 @@ from check_period import MIDNIGHT, MINUTE, START, synthetic
 from mock_receiver import EVENTS, STATES, MockReceiver
 from score_period import metrics, predict_chunk
 from stack import schema
+from stack.decision import actual
 from stack.engine import Engine
 from stack.evaluator import evaluate
 from stack.storage import candles
@@ -86,6 +87,22 @@ def test_joint_replay_mixed_scales_and_missing_atr(tape: pd.DataFrame) -> None:
     assert turn['event_f1'] == pytest.approx(2 * hits / (event[::2, :].sum() + event[:, ::2].sum()))
 
 
+def test_decision_uses_prior_atr_and_only_the_fifth_close() -> None:
+    # A 1-unit ATR at t, despite a wide bar at t and a large transient drop at t+1.
+    bars = synthetic('001', 69)
+    bars[['high', 'low', 'close']] = [100.5, 99.5, 100.0]
+    bars.loc[63, ['high', 'low']] = [120.0, 80.0]
+    bars.loc[64, ['low', 'close']] = 95.0
+    idx = np.array([63], dtype=np.int64)
+    for close, expected in [(101.0, 1), (100.99, 0), (100, 0), (99.01, 0), (99.0, -1)]:
+        bars.loc[68, ['high', 'low', 'close']] = close
+        assert actual(bars, idx).tolist() == [expected]
+    bars.loc[:62, ['high', 'low']] = 100.0
+    assert actual(bars, idx).tolist() == [9]
+    with pytest.raises(ValueError, match='missing_decision_support'):
+        actual(bars.iloc[:-1], idx)
+
+
 def test_delayed_labels_match_replay_across_gap_and_midnight(tape: pd.DataFrame) -> None:
     with closing(MockReceiver(legacy=True)) as receiver:
         rows = predict_chunk(tape, receiver, Engine().family)
@@ -118,6 +135,10 @@ def test_delayed_labels_match_replay_across_gap_and_midnight(tape: pd.DataFrame)
             for r in c.execute(select(schema.labels))
         }
         assert confirmed == expected
+        for row in c.execute(select(schema.labels)):
+            assert (row.decision_5m is None) == (row.actual_event is None)
+            if row.decision_5m is not None:
+                assert row.decision_5m in ('BUY', 'SELL', 'NONE')
 
         # A late observation now completes exactly 69 supports, from t+5 to t-63.
         gap = START + 75 * MINUTE

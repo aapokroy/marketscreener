@@ -9,6 +9,15 @@ export type Bar = {
 }
 export type EventName = 'TURN_UP' | 'TURN_DOWN' | 'NO_TURN'
 export type StateName = 'UP' | 'DOWN' | 'FLAT'
+type Decision = 'BUY' | 'SELL'
+type DecisionFields = {
+  decision: Decision | null
+  decision_probability: number | null
+  decision_threshold: number | null
+  decision_reason: 'signal' | 'below_threshold' | 'no_turn' | 'zero_atr' | 'expired' | 'not_applicable' | null
+  decision_model_version: string | null
+  actual_decision: Decision | 'NONE' | null
+}
 export type Review = 'correct' | 'wrong' | 'unsure' | null
 export type Annotation = { review: Review; comment: string }
 export type Selection = { run: string; symbol: string; version: string; ts: number }
@@ -22,7 +31,7 @@ export function updateDraft(drafts: Drafts, key: string, value?: Annotation): Dr
   else delete next[key]
   return next
 }
-export type Row = Bar &
+export type Row = Bar & DecisionFields &
   {
     revised: boolean
     event: EventName | null
@@ -34,7 +43,7 @@ export type Row = Bar &
     actual_state: StateName | null
     review: Review
   }
-export type Detail = {
+export type Detail = DecisionFields & {
   components?: Record<string, number>
   window: Bar[]
   latest: Bar[]
@@ -42,6 +51,7 @@ export type Detail = {
   created_at: number
   generated_at: number
   label_available_at: number | null
+  decision_available_at: number | null
   event_probabilities: Record<string, number> | null
   state_probabilities: Record<string, number>
   features: Record<string, number>
@@ -63,7 +73,7 @@ export type Meta = {
   demo_available: boolean
 }
 export type Task = 'event' | 'state'
-export type AnalysisTask = Task
+export type AnalysisTask = Task | 'decision'
 export type ErrorFilters = {
   task: AnalysisTask
   threshold: number
@@ -90,11 +100,12 @@ const events = ['TURN_DOWN', 'NO_TURN', 'TURN_UP']
 export const CLASSES = {
   event: events,
   state: ['DOWN', 'FLAT', 'UP'],
+  decision: ['SELL', 'NONE', 'BUY'],
 }
 export const color = (v?: string | null) =>
-  v && ['UP', 'TURN_UP'].includes(v)
+  v && ['UP', 'TURN_UP', 'BUY'].includes(v)
     ? 'up'
-    : v && ['DOWN', 'TURN_DOWN'].includes(v)
+    : v && ['DOWN', 'TURN_DOWN', 'SELL'].includes(v)
       ? 'down'
       : 'neutral'
 export const percent = (v?: number | null, digits = 1) =>
@@ -161,6 +172,12 @@ export function asRow(b: Bar): Row {
     actual_state: null,
     event_prob: null,
     state_prob: null,
+    decision: null,
+    decision_probability: null,
+    decision_threshold: null,
+    decision_reason: null,
+    decision_model_version: null,
+    actual_decision: null,
     review: null,
     revised: false,
   }
@@ -201,12 +218,19 @@ export function aggregate(rows: Row[], minutes: number): Row[] {
   return result
 }
 export function actual(r: Row, task: AnalysisTask) {
+  if (task === 'decision') return r.actual_decision
   return task === 'event' ? r.actual_event : r.actual_state
 }
 export function prob(r: Row, task: AnalysisTask) {
+  if (task === 'decision') return r.decision_probability
   return task === 'event' ? r.event_prob : r.state_prob
 }
 export function predicted(r: Row, task: AnalysisTask) {
+  if (task === 'decision') {
+    // Only an explicit abstention is NONE. A missing, expired or inapplicable forecast stays unknown.
+    if (r.decision_reason === 'no_turn' || r.decision_reason === 'below_threshold') return 'NONE'
+    return r.decision_reason === 'signal' ? r.decision : null
+  }
   return r[task]
 }
 export const diagnosed = (r: Row, task: AnalysisTask) => predicted(r, task) != null && actual(r, task) != null

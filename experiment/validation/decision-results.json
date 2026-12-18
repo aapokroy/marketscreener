@@ -1,0 +1,2620 @@
+{
+  "precision_at_k": {
+    "0.1": {
+      "k": 20742,
+      "precision": {
+        "direction": 0.3261980522611127,
+        "turn": 0.43525214540545754,
+        "auxiliary": 0.4513065278179539,
+        "prior_state": 0.41977629929611415,
+        "rule": 0.44595506701378845,
+        "agreement": 0.3409025166329187,
+        "decision": 0.45251181178285604
+      }
+    },
+    "0.25": {
+      "k": 51856,
+      "precision": {
+        "direction": 0.3210621721690836,
+        "turn": 0.3986423943227399,
+        "auxiliary": 0.4035984264116014,
+        "prior_state": 0.38022601049058935,
+        "rule": 0.3956340635606294,
+        "agreement": 0.32840944153039187,
+        "decision": 0.40477476087627273
+      }
+    },
+    "0.5": {
+      "k": 103713,
+      "precision": {
+        "direction": 0.32159902808712504,
+        "turn": 0.371004599230569,
+        "auxiliary": 0.37002111596424747,
+        "prior_state": 0.35532671892626766,
+        "rule": 0.36233644769701,
+        "agreement": 0.3258318629294302,
+        "decision": 0.37300049174163313
+      }
+    }
+  },
+  "periods_october_2026": {
+    "meta": [
+      17,
+      19
+    ],
+    "calibration": [
+      20,
+      21
+    ],
+    "evaluation": [
+      22,
+      27
+    ]
+  },
+  "thresholds": {
+    "0.1": {
+      "direction": 0.14138193076782996,
+      "turn": 2.607967042005252,
+      "auxiliary": 0.22631474650170108,
+      "prior_state": 0.7856320807928994,
+      "rule": 0.1668481411847451,
+      "agreement": 0.019301501604184805,
+      "decision": 0.3870045860840765
+    },
+    "0.25": {
+      "direction": 0.08685662330437813,
+      "turn": 2.5555513819612017,
+      "auxiliary": 0.1968503889785912,
+      "prior_state": 0.6960027864928906,
+      "rule": 0.1289696703609502,
+      "agreement": 0.013092340224574794,
+      "decision": 0.35876813406460684
+    },
+    "0.5": {
+      "direction": 0.04278122086356609,
+      "turn": 2.5099022283419368,
+      "auxiliary": 0.16722293964991847,
+      "prior_state": 0.5794292058839852,
+      "rule": 0.0954502558179646,
+      "agreement": 0.0070469538143130735,
+      "decision": 0.3340478461301938
+    }
+  },
+  "model": {
+    "base_model": "market-1m-v31/c54b7a9b27d8dc98",
+    "features": [
+      "turn_score",
+      "event_along",
+      "state_along",
+      "state_against"
+    ],
+    "coef": [
+      0.09098298202196071,
+      4.215360210328707,
+      1.817352373698667,
+      0.33682027382845536
+    ],
+    "intercept": -1.9170899200049802,
+    "threshold": 0.35876813406460684,
+    "turn_fp_per_hour": 5.0,
+    "horizon_minutes": 5,
+    "atr_period": 30,
+    "fraction_on_validation": 0.25,
+    "train_october": [
+      17,
+      19
+    ],
+    "calibration_october": [
+      20,
+      21
+    ]
+  },
+  "counts": {
+    "meta": {
+      "complete": 945259,
+      "valid": 940901,
+      "alerts": 101977
+    },
+    "calibration": {
+      "complete": 642746,
+      "valid": 640818,
+      "alerts": 68922
+    },
+    "evaluation": {
+      "complete": 1963102,
+      "valid": 1955670,
+      "alerts": 207427
+    }
+  },
+  "quality_given_turn": {
+    "roc_auc": 0.5540225192590362,
+    "ap": 0.39298281965023163,
+    "brier": 0.2219007016623172,
+    "constant_brier": 0.22397587819655398
+  },
+  "validation": {
+    "all_turn": {
+      "windows": 640818,
+      "opportunities": 378698,
+      "signals": 68922,
+      "hits": 23245,
+      "wrong_sign": 20222,
+      "flat": 25455,
+      "precision": 0.33726531441339486,
+      "recall": 0.06138136457018521,
+      "no_signal": 0.8924468413808601,
+      "false": 45677,
+      "ticker_fp_hour": 4.243926302559566,
+      "ticker_signals_hour": 6.403916250901204,
+      "ticker_precision": 0.3368325287857847,
+      "symbols_covered": 232,
+      "symbols": 232,
+      "buy": {
+        "count": 34247,
+        "hits": 11447,
+        "precision": 0.334248255321634,
+        "recall": 0.05961482376468628
+      },
+      "sell": {
+        "count": 34675,
+        "hits": 11798,
+        "precision": 0.3402451333813987,
+        "recall": 0.0631983801330605
+      }
+    },
+    "direction": {
+      "windows": 640818,
+      "opportunities": 378698,
+      "signals": 17230,
+      "hits": 5553,
+      "wrong_sign": 5036,
+      "flat": 6641,
+      "precision": 0.32228670922809055,
+      "recall": 0.014663399331393353,
+      "no_signal": 0.9731124905979545,
+      "false": 11677,
+      "ticker_fp_hour": 1.07800141545869,
+      "ticker_signals_hour": 1.5903706082385067,
+      "ticker_precision": 0.3196718011550762,
+      "symbols_covered": 232,
+      "symbols": 232,
+      "buy": {
+        "count": 8441,
+        "hits": 2698,
+        "precision": 0.31963037554792084,
+        "recall": 0.01405091242396467
+      },
+      "sell": {
+        "count": 8789,
+        "hits": 2855,
+        "precision": 0.3248378655137103,
+        "recall": 0.015293386614670938
+      },
+      "ap_candidates": 0.3257855445055724,
+      "recall_candidates": 0.2388900838890084
+    },
+    "turn": {
+      "windows": 640818,
+      "opportunities": 378698,
+      "signals": 17230,
+      "hits": 6761,
+      "wrong_sign": 5246,
+      "flat": 5223,
+      "precision": 0.39239698200812534,
+      "recall": 0.01785327622538276,
+      "no_signal": 0.9731124905979545,
+      "false": 10469,
+      "ticker_fp_hour": 0.9735789602613354,
+      "ticker_signals_hour": 1.6016348629933168,
+      "ticker_precision": 0.38577800185031635,
+      "symbols_covered": 232,
+      "symbols": 232,
+      "buy": {
+        "count": 7985,
+        "hits": 3103,
+        "precision": 0.3886036318096431,
+        "recall": 0.016160111657361885
+      },
+      "sell": {
+        "count": 9245,
+        "hits": 3658,
+        "precision": 0.3956733369388859,
+        "recall": 0.01959481899701096
+      },
+      "ap_candidates": 0.37938878814612365,
+      "recall_candidates": 0.2908582490858249
+    },
+    "auxiliary": {
+      "windows": 640818,
+      "opportunities": 378698,
+      "signals": 17230,
+      "hits": 6637,
+      "wrong_sign": 5038,
+      "flat": 5555,
+      "precision": 0.38520023215322113,
+      "recall": 0.017525838530966627,
+      "no_signal": 0.9731124905979545,
+      "false": 10593,
+      "ticker_fp_hour": 0.9877529256231873,
+      "ticker_signals_hour": 1.6057823598512142,
+      "ticker_precision": 0.3834936390742989,
+      "symbols_covered": 232,
+      "symbols": 232,
+      "buy": {
+        "count": 6700,
+        "hits": 2628,
+        "precision": 0.39223880597014926,
+        "recall": 0.013686359470044164
+      },
+      "sell": {
+        "count": 10530,
+        "hits": 4009,
+        "precision": 0.3807217473884141,
+        "recall": 0.02147502169464651
+      },
+      "ap_candidates": 0.37640882661030994,
+      "recall_candidates": 0.2855237685523769
+    },
+    "prior_state": {
+      "windows": 640818,
+      "opportunities": 378698,
+      "signals": 17230,
+      "hits": 6406,
+      "wrong_sign": 5127,
+      "flat": 5697,
+      "precision": 0.3717933836331979,
+      "recall": 0.01691585379378819,
+      "no_signal": 0.9731124905979545,
+      "false": 10824,
+      "ticker_fp_hour": 1.0144466473617633,
+      "ticker_signals_hour": 1.613301451617106,
+      "ticker_precision": 0.3665062713613045,
+      "symbols_covered": 232,
+      "symbols": 232,
+      "buy": {
+        "count": 8755,
+        "hits": 3202,
+        "precision": 0.36573386636207883,
+        "recall": 0.016675693692192316
+      },
+      "sell": {
+        "count": 8475,
+        "hits": 3204,
+        "precision": 0.37805309734513276,
+        "recall": 0.017162875906621956
+      },
+      "ap_candidates": 0.36192181653646954,
+      "recall_candidates": 0.27558614755861477
+    },
+    "rule": {
+      "windows": 640818,
+      "opportunities": 378698,
+      "signals": 17230,
+      "hits": 6586,
+      "wrong_sign": 5090,
+      "flat": 5554,
+      "precision": 0.38224027858386533,
+      "recall": 0.017391166576005153,
+      "no_signal": 0.9731124905979545,
+      "false": 10644,
+      "ticker_fp_hour": 0.995519847722579,
+      "ticker_signals_hour": 1.6108455840041416,
+      "ticker_precision": 0.3789174710867213,
+      "symbols_covered": 232,
+      "symbols": 232,
+      "buy": {
+        "count": 7828,
+        "hits": 2979,
+        "precision": 0.380556974961676,
+        "recall": 0.015514332138988418
+      },
+      "sell": {
+        "count": 9402,
+        "hits": 3607,
+        "precision": 0.383641778345033,
+        "recall": 0.019321627152055366
+      },
+      "ap_candidates": 0.37186157721996393,
+      "recall_candidates": 0.2833297483329748
+    },
+    "agreement": {
+      "windows": 640818,
+      "opportunities": 378698,
+      "signals": 17230,
+      "hits": 5612,
+      "wrong_sign": 5080,
+      "flat": 6538,
+      "precision": 0.3257109692396982,
+      "recall": 0.014819196298897802,
+      "no_signal": 0.9731124905979545,
+      "false": 11618,
+      "ticker_fp_hour": 1.0728568110234866,
+      "ticker_signals_hour": 1.5907934221529447,
+      "ticker_precision": 0.32314642769501406,
+      "symbols_covered": 232,
+      "symbols": 232,
+      "buy": {
+        "count": 7998,
+        "hits": 2605,
+        "precision": 0.32570642660665167,
+        "recall": 0.013566577785184568
+      },
+      "sell": {
+        "count": 9232,
+        "hits": 3007,
+        "precision": 0.3257149046793761,
+        "recall": 0.01610760544669545
+      },
+      "ap_candidates": 0.33049308663216337,
+      "recall_candidates": 0.24142826414282642
+    },
+    "decision": {
+      "windows": 640818,
+      "opportunities": 378698,
+      "signals": 17230,
+      "hits": 6683,
+      "wrong_sign": 5035,
+      "flat": 5512,
+      "precision": 0.38786999419616947,
+      "recall": 0.01764730735308874,
+      "no_signal": 0.9731124905979545,
+      "false": 10547,
+      "ticker_fp_hour": 0.9831290552806942,
+      "ticker_signals_hour": 1.6046075548429815,
+      "ticker_precision": 0.3837021394099989,
+      "symbols_covered": 232,
+      "symbols": 232,
+      "buy": {
+        "count": 6799,
+        "hits": 2677,
+        "precision": 0.3937343727018679,
+        "recall": 0.013941546537788518
+      },
+      "sell": {
+        "count": 10431,
+        "hits": 4006,
+        "precision": 0.3840475505704151,
+        "recall": 0.021458951586119712
+      },
+      "ap_candidates": 0.37821912515249845,
+      "recall_candidates": 0.28750268875026885
+    }
+  },
+  "evaluation": {
+    "0.1": {
+      "all_turn": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 207427,
+        "hits": 70251,
+        "wrong_sign": 60147,
+        "flat": 77029,
+        "precision": 0.3386781855785409,
+        "recall": 0.06229499474601295,
+        "no_signal": 0.8939355821789975,
+        "false": 137176,
+        "ticker_fp_hour": 4.184126538500006,
+        "ticker_signals_hour": 6.325333141410027,
+        "ticker_precision": 0.3386423505330806,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 103265,
+          "hits": 33538,
+          "precision": 0.3247760615891154,
+          "recall": 0.06130409668857709
+        },
+        "sell": {
+          "count": 104162,
+          "hits": 36713,
+          "precision": 0.3524605902344425,
+          "recall": 0.06322861537030754
+        }
+      },
+      "direction": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 20037,
+        "hits": 6531,
+        "wrong_sign": 5939,
+        "flat": 7567,
+        "precision": 0.32594699805360083,
+        "recall": 0.005791356858780809,
+        "no_signal": 0.9897544064182607,
+        "false": 13506,
+        "ticker_fp_hour": 0.40973007396624905,
+        "ticker_signals_hour": 0.6077495660574747,
+        "ticker_precision": 0.32301403812062535,
+        "symbols_covered": 237,
+        "symbols": 238,
+        "buy": {
+          "count": 9655,
+          "hits": 2953,
+          "precision": 0.30585189021232523,
+          "recall": 0.005397787510327633
+        },
+        "sell": {
+          "count": 10382,
+          "hits": 3578,
+          "precision": 0.34463494509728376,
+          "recall": 0.006162176498650624
+        },
+        "ap_candidates": 0.32574430631008167,
+        "recall_candidates": 0.092966648161592
+      },
+      "turn": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 20579,
+        "hits": 8962,
+        "wrong_sign": 6252,
+        "flat": 5365,
+        "precision": 0.4354924923465669,
+        "recall": 0.007947043357585915,
+        "no_signal": 0.9894772635465083,
+        "false": 11617,
+        "ticker_fp_hour": 0.35655740700155036,
+        "ticker_signals_hour": 0.6319379241605021,
+        "ticker_precision": 0.43182955921565724,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 9381,
+          "hits": 3982,
+          "precision": 0.4244750026649611,
+          "recall": 0.007278696195775358
+        },
+        "sell": {
+          "count": 11198,
+          "hits": 4980,
+          "precision": 0.4447222718342561,
+          "recall": 0.008576757675595336
+        },
+        "ap_candidates": 0.3859856977356345,
+        "recall_candidates": 0.12757113777739817
+      },
+      "auxiliary": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 21589,
+        "hits": 9687,
+        "wrong_sign": 6230,
+        "flat": 5672,
+        "precision": 0.4487007272221965,
+        "recall": 0.008589936287093813,
+        "no_signal": 0.9889608164976709,
+        "false": 11902,
+        "ticker_fp_hour": 0.3646566025967417,
+        "ticker_signals_hour": 0.662034470064176,
+        "ticker_precision": 0.44628182985480486,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 9176,
+          "hits": 4152,
+          "precision": 0.4524847428073234,
+          "recall": 0.007589439127287616
+        },
+        "sell": {
+          "count": 12413,
+          "hits": 5535,
+          "precision": 0.4459034882784178,
+          "recall": 0.009532601151489996
+        },
+        "ap_candidates": 0.3914692401639712,
+        "recall_candidates": 0.13789127556903105
+      },
+      "prior_state": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 20678,
+        "hits": 8678,
+        "wrong_sign": 6107,
+        "flat": 5893,
+        "precision": 0.41967308250314345,
+        "recall": 0.0076952066789924755,
+        "no_signal": 0.989426641509048,
+        "false": 12000,
+        "ticker_fp_hour": 0.3697355771028833,
+        "ticker_signals_hour": 0.6368500069859434,
+        "ticker_precision": 0.41985759152104124,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 10750,
+          "hits": 4396,
+          "precision": 0.40893023255813954,
+          "recall": 0.008035446628987563
+        },
+        "sell": {
+          "count": 9928,
+          "hits": 4282,
+          "precision": 0.4313053988718775,
+          "recall": 0.0073746338086143025
+        },
+        "ap_candidates": 0.3725764569638922,
+        "recall_candidates": 0.12352849069764131
+      },
+      "rule": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 20984,
+        "hits": 9360,
+        "wrong_sign": 6057,
+        "flat": 5567,
+        "precision": 0.4460541364849409,
+        "recall": 0.008299969407164045,
+        "no_signal": 0.9892701733932616,
+        "false": 11624,
+        "ticker_fp_hour": 0.35677835620179543,
+        "ticker_signals_hour": 0.6442245886020613,
+        "ticker_precision": 0.4432714643975268,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 9817,
+          "hits": 4348,
+          "precision": 0.44290516451054296,
+          "recall": 0.007947707448325278
+        },
+        "sell": {
+          "count": 11167,
+          "hits": 5012,
+          "precision": 0.44882242321124743,
+          "recall": 0.008631869371502775
+        },
+        "ap_candidates": 0.385165141460137,
+        "recall_candidates": 0.13323653755818424
+      },
+      "agreement": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 20005,
+        "hits": 6848,
+        "wrong_sign": 5851,
+        "flat": 7306,
+        "precision": 0.34231442139465135,
+        "recall": 0.006072456250027711,
+        "no_signal": 0.9897707690970358,
+        "false": 13157,
+        "ticker_fp_hour": 0.39932174535657805,
+        "ticker_signals_hour": 0.6070612746309703,
+        "ticker_precision": 0.3429794087205861,
+        "symbols_covered": 237,
+        "symbols": 238,
+        "buy": {
+          "count": 8761,
+          "hits": 2796,
+          "precision": 0.31914165049651866,
+          "recall": 0.005110807273578077
+        },
+        "sell": {
+          "count": 11244,
+          "hits": 4052,
+          "precision": 0.36036997509783,
+          "recall": 0.006978518494279579
+        },
+        "ap_candidates": 0.3309172766989754,
+        "recall_candidates": 0.09747903944427837
+      },
+      "decision": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 21367,
+        "hits": 9637,
+        "wrong_sign": 6233,
+        "flat": 5497,
+        "precision": 0.4510226049515608,
+        "recall": 0.008545598843679475,
+        "no_signal": 0.9890743325816728,
+        "false": 11730,
+        "ticker_fp_hour": 0.35938649426827074,
+        "ticker_signals_hour": 0.6550425030645468,
+        "ticker_precision": 0.44857847613878127,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 9480,
+          "hits": 4293,
+          "precision": 0.4528481012658228,
+          "recall": 0.007847172970483077
+        },
+        "sell": {
+          "count": 11887,
+          "hits": 5344,
+          "precision": 0.4495667535963658,
+          "recall": 0.009203653216542464
+        },
+        "ap_candidates": 0.39298281965023163,
+        "recall_candidates": 0.1371795419282288
+      }
+    },
+    "0.25": {
+      "all_turn": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 207427,
+        "hits": 70251,
+        "wrong_sign": 60147,
+        "flat": 77029,
+        "precision": 0.3386781855785409,
+        "recall": 0.06229499474601295,
+        "no_signal": 0.8939355821789975,
+        "false": 137176,
+        "ticker_fp_hour": 4.184126538500006,
+        "ticker_signals_hour": 6.325333141410027,
+        "ticker_precision": 0.3386423505330806,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 103265,
+          "hits": 33538,
+          "precision": 0.3247760615891154,
+          "recall": 0.06130409668857709
+        },
+        "sell": {
+          "count": 104162,
+          "hits": 36713,
+          "precision": 0.3524605902344425,
+          "recall": 0.06322861537030754
+        }
+      },
+      "direction": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 51120,
+        "hits": 16423,
+        "wrong_sign": 14864,
+        "flat": 19833,
+        "precision": 0.3212636932707355,
+        "recall": 0.014563076663873407,
+        "no_signal": 0.9738606206568593,
+        "false": 34697,
+        "ticker_fp_hour": 1.0534419399174175,
+        "ticker_signals_hour": 1.5518160264321803,
+        "ticker_precision": 0.3220216651358962,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 24418,
+          "hits": 7368,
+          "precision": 0.30174461462855273,
+          "recall": 0.013467964231660683
+        },
+        "sell": {
+          "count": 26702,
+          "hits": 9055,
+          "precision": 0.3391131750430679,
+          "recall": 0.015594887701308386
+        },
+        "ap_candidates": 0.32574430631008167,
+        "recall_candidates": 0.23377603165791233
+      },
+      "turn": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 50537,
+        "hits": 20208,
+        "wrong_sign": 15534,
+        "flat": 14795,
+        "precision": 0.39986544511941746,
+        "recall": 0.017919421130338783,
+        "no_signal": 0.9741587282107922,
+        "false": 30329,
+        "ticker_fp_hour": 0.9270281589223509,
+        "ticker_signals_hour": 1.5451820263321512,
+        "ticker_precision": 0.3986425800898454,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 23477,
+          "hits": 9094,
+          "precision": 0.38735783958768155,
+          "recall": 0.016622918936308666
+        },
+        "sell": {
+          "count": 27060,
+          "hits": 11114,
+          "precision": 0.4107169253510717,
+          "recall": 0.019140980884852724
+        },
+        "ap_candidates": 0.3859856977356345,
+        "recall_candidates": 0.28765426826664386
+      },
+      "auxiliary": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 53433,
+        "hits": 21469,
+        "wrong_sign": 15534,
+        "flat": 16430,
+        "precision": 0.4017928995190238,
+        "recall": 0.019037611453248383,
+        "no_signal": 0.9726779057816503,
+        "false": 31964,
+        "ticker_fp_hour": 0.9783164698397542,
+        "ticker_signals_hour": 1.635467926132288,
+        "ticker_precision": 0.39980555886893615,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 21483,
+          "hits": 8723,
+          "precision": 0.40604198668714797,
+          "recall": 0.015944768185773093
+        },
+        "sell": {
+          "count": 31950,
+          "hits": 12746,
+          "precision": 0.3989358372456964,
+          "recall": 0.02195167737613216
+        },
+        "ap_candidates": 0.3914692401639712,
+        "recall_candidates": 0.305604190687677
+      },
+      "prior_state": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 50882,
+        "hits": 19357,
+        "wrong_sign": 15002,
+        "flat": 16523,
+        "precision": 0.38042922841083293,
+        "recall": 0.01716479784342675,
+        "no_signal": 0.9739823180802487,
+        "false": 31525,
+        "ticker_fp_hour": 0.9679563494853349,
+        "ticker_signals_hour": 1.562514925305558,
+        "ticker_precision": 0.3773082981512175,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 27107,
+          "hits": 9933,
+          "precision": 0.3664367137639724,
+          "recall": 0.018156526698301517
+        },
+        "sell": {
+          "count": 23775,
+          "hits": 9424,
+          "precision": 0.3963827549947424,
+          "recall": 0.01623039444474105
+        },
+        "ap_candidates": 0.3725764569638922,
+        "recall_candidates": 0.2755405617001893
+      },
+      "rule": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 52589,
+        "hits": 20792,
+        "wrong_sign": 15352,
+        "flat": 16445,
+        "precision": 0.39536785259274754,
+        "recall": 0.01843728246941825,
+        "no_signal": 0.9731094714343422,
+        "false": 31797,
+        "ticker_fp_hour": 0.9750645900921698,
+        "ticker_signals_hour": 1.6126559943994108,
+        "ticker_precision": 0.3921273042174512,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 24926,
+          "hits": 9736,
+          "precision": 0.3905961646473562,
+          "recall": 0.017796430477666724
+        },
+        "sell": {
+          "count": 27663,
+          "hits": 11056,
+          "precision": 0.39966742580341974,
+          "recall": 0.019041090936020487
+        },
+        "ap_candidates": 0.385165141460137,
+        "recall_candidates": 0.2959673171912144
+      },
+      "agreement": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 50967,
+        "hits": 16729,
+        "wrong_sign": 14800,
+        "flat": 19438,
+        "precision": 0.32823199325053465,
+        "recall": 0.014834421817569155,
+        "no_signal": 0.9739388547147525,
+        "false": 34238,
+        "ticker_fp_hour": 1.0397524820721302,
+        "ticker_signals_hour": 1.5475168013968332,
+        "ticker_precision": 0.32761206797662085,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 23078,
+          "hits": 7137,
+          "precision": 0.3092555680734899,
+          "recall": 0.01304571942472344
+        },
+        "sell": {
+          "count": 27889,
+          "hits": 9592,
+          "precision": 0.3439348847215748,
+          "recall": 0.016519730848255112
+        },
+        "ap_candidates": 0.3309172766989754,
+        "recall_candidates": 0.23813184153962222
+      },
+      "decision": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 52593,
+        "hits": 21238,
+        "wrong_sign": 15455,
+        "flat": 15900,
+        "precision": 0.40381799859296863,
+        "recall": 0.01883277246467414,
+        "no_signal": 0.9731074260994953,
+        "false": 31355,
+        "ticker_fp_hour": 0.9590051427379804,
+        "ticker_signals_hour": 1.6091209275770906,
+        "ticker_precision": 0.4020551497482432,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 21510,
+          "hits": 8723,
+          "precision": 0.4055323105532311,
+          "recall": 0.015944768185773093
+        },
+        "sell": {
+          "count": 31083,
+          "hits": 12515,
+          "precision": 0.40263166361033365,
+          "recall": 0.021553839821300325
+        },
+        "ap_candidates": 0.39298281965023163,
+        "recall_candidates": 0.3023159812671706
+      }
+    },
+    "0.5": {
+      "all_turn": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 207427,
+        "hits": 70251,
+        "wrong_sign": 60147,
+        "flat": 77029,
+        "precision": 0.3386781855785409,
+        "recall": 0.06229499474601295,
+        "no_signal": 0.8939355821789975,
+        "false": 137176,
+        "ticker_fp_hour": 4.184126538500006,
+        "ticker_signals_hour": 6.325333141410027,
+        "ticker_precision": 0.3386423505330806,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 103265,
+          "hits": 33538,
+          "precision": 0.3247760615891154,
+          "recall": 0.06130409668857709
+        },
+        "sell": {
+          "count": 104162,
+          "hits": 36713,
+          "precision": 0.3524605902344425,
+          "recall": 0.06322861537030754
+        }
+      },
+      "direction": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 101929,
+        "hits": 32756,
+        "wrong_sign": 29720,
+        "flat": 39453,
+        "precision": 0.3213609473260799,
+        "recall": 0.02904634592960101,
+        "no_signal": 0.9478802660980635,
+        "false": 69173,
+        "ticker_fp_hour": 2.1024772131458365,
+        "ticker_signals_hour": 3.097144297568657,
+        "ticker_precision": 0.32128450503649925,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 49461,
+          "hits": 15129,
+          "precision": 0.3058773579183599,
+          "recall": 0.02765429300499382
+        },
+        "sell": {
+          "count": 52468,
+          "hits": 17627,
+          "precision": 0.33595715483723415,
+          "recall": 0.03035793324251385
+        },
+        "ap_candidates": 0.32574430631008167,
+        "recall_candidates": 0.4662709427623806
+      },
+      "turn": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 100399,
+        "hits": 37377,
+        "wrong_sign": 30436,
+        "flat": 32586,
+        "precision": 0.3722845845078138,
+        "recall": 0.03314401244995411,
+        "no_signal": 0.9486626066769956,
+        "false": 63022,
+        "ticker_fp_hour": 1.921636706579917,
+        "ticker_signals_hour": 3.06258477842381,
+        "ticker_precision": 0.37304760975758855,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 48255,
+          "hits": 17378,
+          "precision": 0.36012848409491244,
+          "recall": 0.03176523919894128
+        },
+        "sell": {
+          "count": 52144,
+          "hits": 19999,
+          "precision": 0.3835340595274624,
+          "recall": 0.03444308770165284
+        },
+        "ap_candidates": 0.3859856977356345,
+        "recall_candidates": 0.532049365845326
+      },
+      "auxiliary": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 105707,
+        "hits": 39072,
+        "wrong_sign": 30493,
+        "flat": 36142,
+        "precision": 0.36962547418808595,
+        "recall": 0.03464705178170016,
+        "no_signal": 0.9459484473351844,
+        "false": 66635,
+        "ticker_fp_hour": 2.0373725850209334,
+        "ticker_signals_hour": 3.2310204426065994,
+        "ticker_precision": 0.36765768843754953,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 46423,
+          "hits": 16913,
+          "precision": 0.3643237188462615,
+          "recall": 0.030915265886275398
+        },
+        "sell": {
+          "count": 59284,
+          "hits": 22159,
+          "precision": 0.3737770730719924,
+          "recall": 0.03816312717540503
+        },
+        "ap_candidates": 0.3914692401639712,
+        "recall_candidates": 0.5561771362685228
+      },
+      "prior_state": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 102333,
+        "hits": 36405,
+        "wrong_sign": 30004,
+        "flat": 35924,
+        "precision": 0.35575034446366277,
+        "recall": 0.03228209254997938,
+        "no_signal": 0.9476736872785286,
+        "false": 65928,
+        "ticker_fp_hour": 2.0160307809595057,
+        "ticker_signals_hour": 3.128960548705134,
+        "ticker_precision": 0.3532420408200119,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 53781,
+          "hits": 18425,
+          "precision": 0.342593109090571,
+          "recall": 0.03367905007713736
+        },
+        "sell": {
+          "count": 48552,
+          "hits": 17980,
+          "precision": 0.37032460042840665,
+          "recall": 0.030965884137992797
+        },
+        "ap_candidates": 0.3725764569638922,
+        "recall_candidates": 0.5182132638681299
+      },
+      "rule": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 103657,
+        "hits": 37567,
+        "wrong_sign": 30295,
+        "flat": 35795,
+        "precision": 0.36241643111415534,
+        "recall": 0.033312494734928595,
+        "no_signal": 0.9469966814442109,
+        "false": 66090,
+        "ticker_fp_hour": 2.02187709145278,
+        "ticker_signals_hour": 3.170151346211574,
+        "ticker_precision": 0.35969906475674074,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 50364,
+          "hits": 17764,
+          "precision": 0.352712254785164,
+          "recall": 0.03247080844343382
+        },
+        "sell": {
+          "count": 53293,
+          "hits": 19803,
+          "precision": 0.37158726286754357,
+          "recall": 0.034105528564219764
+        },
+        "ap_candidates": 0.385165141460137,
+        "recall_candidates": 0.5347539536803747
+      },
+      "agreement": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 102365,
+        "hits": 33367,
+        "wrong_sign": 29757,
+        "flat": 39241,
+        "precision": 0.32596102183363457,
+        "recall": 0.029588149488124216,
+        "no_signal": 0.9476573245997535,
+        "false": 68998,
+        "ticker_fp_hour": 2.0975495367177657,
+        "ticker_signals_hour": 3.1109847140237363,
+        "ticker_precision": 0.3264262863459822,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 48455,
+          "hits": 15044,
+          "precision": 0.3104736353317511,
+          "recall": 0.027498921539237692
+        },
+        "sell": {
+          "count": 53910,
+          "hits": 18323,
+          "precision": 0.3398812836208496,
+          "recall": 0.031556612628500666
+        },
+        "ap_candidates": 0.3309172766989754,
+        "recall_candidates": 0.4749683278529843
+      },
+      "decision": {
+        "windows": 1955670,
+        "opportunities": 1127715,
+        "signals": 104014,
+        "hits": 38764,
+        "wrong_sign": 30397,
+        "flat": 34853,
+        "precision": 0.3726806006883689,
+        "recall": 0.03437393313026784,
+        "no_signal": 0.9468141353091268,
+        "false": 65250,
+        "ticker_fp_hour": 1.9928506489453601,
+        "ticker_signals_hour": 3.1762810978784604,
+        "ticker_precision": 0.3709520219236852,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 45499,
+          "hits": 16638,
+          "precision": 0.36567836655750674,
+          "recall": 0.030412593497064395
+        },
+        "sell": {
+          "count": 58515,
+          "hits": 22126,
+          "precision": 0.378125267025549,
+          "recall": 0.03810629323900048
+        },
+        "ap_candidates": 0.39298281965023163,
+        "recall_candidates": 0.5517928570411809
+      }
+    }
+  },
+  "by_day": {
+    "22": {
+      "all_turn": {
+        "windows": 306970,
+        "opportunities": 175161,
+        "signals": 32894,
+        "hits": 11206,
+        "wrong_sign": 9192,
+        "flat": 12496,
+        "precision": 0.3406700310086946,
+        "recall": 0.0639754283202311,
+        "no_signal": 0.8928429488223605,
+        "false": 21688,
+        "ticker_fp_hour": 4.23984455233441,
+        "ticker_signals_hour": 6.430943308087246,
+        "ticker_precision": 0.33929159945215887,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 16790,
+          "hits": 5247,
+          "precision": 0.3125074449076831,
+          "recall": 0.06533270246040443
+        },
+        "sell": {
+          "count": 16104,
+          "hits": 5959,
+          "precision": 0.3700322901142573,
+          "recall": 0.06282617634345117
+        }
+      },
+      "direction": {
+        "windows": 306970,
+        "opportunities": 175161,
+        "signals": 8392,
+        "hits": 2789,
+        "wrong_sign": 2280,
+        "flat": 3323,
+        "precision": 0.3323403241182078,
+        "recall": 0.015922494162513345,
+        "no_signal": 0.9726618236309738,
+        "false": 5603,
+        "ticker_fp_hour": 1.0950629964742455,
+        "ticker_signals_hour": 1.6402630309075117,
+        "ticker_precision": 0.3315172321863578,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 4000,
+          "hits": 1157,
+          "precision": 0.28925,
+          "recall": 0.014406315370056778
+        },
+        "sell": {
+          "count": 4392,
+          "hits": 1632,
+          "precision": 0.37158469945355194,
+          "recall": 0.01720629632363019
+        },
+        "ap_candidates": 0.3339675837397381,
+        "recall_candidates": 0.2488845261467071
+      },
+      "turn": {
+        "windows": 306970,
+        "opportunities": 175161,
+        "signals": 7618,
+        "hits": 3003,
+        "wrong_sign": 2321,
+        "flat": 2294,
+        "precision": 0.39419795221843,
+        "recall": 0.017144227310873995,
+        "no_signal": 0.9751832426621494,
+        "false": 4615,
+        "ticker_fp_hour": 0.9058628593870712,
+        "ticker_signals_hour": 1.4942230461551156,
+        "ticker_precision": 0.38786102246412174,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 3861,
+          "hits": 1435,
+          "precision": 0.37166537166537167,
+          "recall": 0.017867815519474053
+        },
+        "sell": {
+          "count": 3757,
+          "hits": 1568,
+          "precision": 0.4173542720255523,
+          "recall": 0.016531539605056458
+        },
+        "ap_candidates": 0.38062193662319604,
+        "recall_candidates": 0.2679814385150812
+      },
+      "auxiliary": {
+        "windows": 306970,
+        "opportunities": 175161,
+        "signals": 8003,
+        "hits": 3165,
+        "wrong_sign": 2311,
+        "flat": 2527,
+        "precision": 0.3954766962389104,
+        "recall": 0.018069090722249815,
+        "no_signal": 0.9739290484412158,
+        "false": 4838,
+        "ticker_fp_hour": 0.9455706677225424,
+        "ticker_signals_hour": 1.5641534111281106,
+        "ticker_precision": 0.3892048201763542,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 3781,
+          "hits": 1478,
+          "precision": 0.39090187781010316,
+          "recall": 0.018403227413088953
+        },
+        "sell": {
+          "count": 4222,
+          "hits": 1687,
+          "precision": 0.3995736617716722,
+          "recall": 0.017786165378654493
+        },
+        "ap_candidates": 0.3847170165734089,
+        "recall_candidates": 0.28243797965375694
+      },
+      "prior_state": {
+        "windows": 306970,
+        "opportunities": 175161,
+        "signals": 7556,
+        "hits": 2822,
+        "wrong_sign": 2258,
+        "flat": 2476,
+        "precision": 0.37347803070407626,
+        "recall": 0.01611089226483064,
+        "no_signal": 0.9753852167964296,
+        "false": 4734,
+        "ticker_fp_hour": 0.9279308237710988,
+        "ticker_signals_hour": 1.4802643535653854,
+        "ticker_precision": 0.3672294172446689,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 4472,
+          "hits": 1577,
+          "precision": 0.3526386404293381,
+          "recall": 0.019635919912341867
+        },
+        "sell": {
+          "count": 3084,
+          "hits": 1245,
+          "precision": 0.4036964980544747,
+          "recall": 0.013126126791004649
+        },
+        "ap_candidates": 0.36686653704364375,
+        "recall_candidates": 0.25182937711940034
+      },
+      "rule": {
+        "windows": 306970,
+        "opportunities": 175161,
+        "signals": 7875,
+        "hits": 3074,
+        "wrong_sign": 2288,
+        "flat": 2513,
+        "precision": 0.39034920634920633,
+        "recall": 0.01754956868252636,
+        "no_signal": 0.9743460272990846,
+        "false": 4801,
+        "ticker_fp_hour": 0.9396652324797462,
+        "ticker_signals_hour": 1.540744413164969,
+        "ticker_precision": 0.38226550388585484,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 4296,
+          "hits": 1622,
+          "precision": 0.37756052141527,
+          "recall": 0.020196234684729555
+        },
+        "sell": {
+          "count": 3579,
+          "hits": 1452,
+          "precision": 0.4056999161777033,
+          "recall": 0.015308543052641567
+        },
+        "ap_candidates": 0.37797302909772207,
+        "recall_candidates": 0.27431733000178476
+      },
+      "agreement": {
+        "windows": 306970,
+        "opportunities": 175161,
+        "signals": 8319,
+        "hits": 2828,
+        "wrong_sign": 2232,
+        "flat": 3259,
+        "precision": 0.33994470489241496,
+        "recall": 0.016145146465251968,
+        "no_signal": 0.972899631885852,
+        "false": 5491,
+        "ticker_fp_hour": 1.0732116231615179,
+        "ticker_signals_hour": 1.626259937152706,
+        "ticker_precision": 0.3359784141318614,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 3776,
+          "hits": 1108,
+          "precision": 0.2934322033898305,
+          "recall": 0.013796194840123519
+        },
+        "sell": {
+          "count": 4543,
+          "hits": 1720,
+          "precision": 0.37860444640105656,
+          "recall": 0.018134086811669073
+        },
+        "ap_candidates": 0.34040791682759175,
+        "recall_candidates": 0.2523648045689809
+      },
+      "decision": {
+        "windows": 306970,
+        "opportunities": 175161,
+        "signals": 7850,
+        "hits": 3144,
+        "wrong_sign": 2289,
+        "flat": 2417,
+        "precision": 0.4005095541401274,
+        "recall": 0.01794920102077517,
+        "no_signal": 0.9744274684822621,
+        "false": 4706,
+        "ticker_fp_hour": 0.9201500673482161,
+        "ticker_signals_hour": 1.5346608706973943,
+        "ticker_precision": 0.3956763807064278,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 3708,
+          "hits": 1453,
+          "precision": 0.3918554476806904,
+          "recall": 0.018091941428429126
+        },
+        "sell": {
+          "count": 4142,
+          "hits": 1691,
+          "precision": 0.40825688073394495,
+          "recall": 0.017828337673565352
+        },
+        "ap_candidates": 0.38765270675795493,
+        "recall_candidates": 0.2805639835802249
+      }
+    },
+    "23": {
+      "all_turn": {
+        "windows": 327574,
+        "opportunities": 188896,
+        "signals": 34595,
+        "hits": 11666,
+        "wrong_sign": 10072,
+        "flat": 12857,
+        "precision": 0.3372163607457725,
+        "recall": 0.06175885143147552,
+        "no_signal": 0.8943902751744643,
+        "false": 22929,
+        "ticker_fp_hour": 4.195647932335625,
+        "ticker_signals_hour": 6.331590268326266,
+        "ticker_precision": 0.3363270725372189,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 17141,
+          "hits": 5710,
+          "precision": 0.33311942127063765,
+          "recall": 0.06046038838652294
+        },
+        "sell": {
+          "count": 17454,
+          "hits": 5956,
+          "precision": 0.341239830411367,
+          "recall": 0.06305714951193174
+        }
+      },
+      "direction": {
+        "windows": 327574,
+        "opportunities": 188896,
+        "signals": 8347,
+        "hits": 2771,
+        "wrong_sign": 2330,
+        "flat": 3246,
+        "precision": 0.3319755600814664,
+        "recall": 0.014669447738438082,
+        "no_signal": 0.974518734698114,
+        "false": 5576,
+        "ticker_fp_hour": 1.0200439893822808,
+        "ticker_signals_hour": 1.526723403850313,
+        "ticker_precision": 0.33319741127453384,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 4033,
+          "hits": 1317,
+          "precision": 0.32655591371187703,
+          "recall": 0.013945066813493997
+        },
+        "sell": {
+          "count": 4314,
+          "hits": 1454,
+          "precision": 0.3370421882243857,
+          "recall": 0.015393736633705296
+        },
+        "ap_candidates": 0.3315806354948515,
+        "recall_candidates": 0.23752785873478485
+      },
+      "turn": {
+        "windows": 327574,
+        "opportunities": 188896,
+        "signals": 8408,
+        "hits": 3287,
+        "wrong_sign": 2636,
+        "flat": 2485,
+        "precision": 0.3909372026641294,
+        "recall": 0.017401109605285448,
+        "no_signal": 0.9743325172327474,
+        "false": 5121,
+        "ticker_fp_hour": 0.9388525314206271,
+        "ticker_signals_hour": 1.5421060442795786,
+        "ticker_precision": 0.3900892631156666,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 3848,
+          "hits": 1507,
+          "precision": 0.39163201663201663,
+          "recall": 0.01595688358992821
+        },
+        "sell": {
+          "count": 4560,
+          "hits": 1780,
+          "precision": 0.39035087719298245,
+          "recall": 0.018845152137548435
+        },
+        "ap_candidates": 0.3821108794103413,
+        "recall_candidates": 0.28175895765472314
+      },
+      "auxiliary": {
+        "windows": 327574,
+        "opportunities": 188896,
+        "signals": 8950,
+        "hits": 3434,
+        "wrong_sign": 2772,
+        "flat": 2744,
+        "precision": 0.3836871508379888,
+        "recall": 0.01817931560223615,
+        "no_signal": 0.9726779292617851,
+        "false": 5516,
+        "ticker_fp_hour": 1.0087421469820945,
+        "ticker_signals_hour": 1.6374271363625972,
+        "ticker_precision": 0.3830209789240665,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 3486,
+          "hits": 1392,
+          "precision": 0.3993115318416523,
+          "recall": 0.014739205014718027
+        },
+        "sell": {
+          "count": 5464,
+          "hits": 2042,
+          "precision": 0.3737188872620791,
+          "recall": 0.02161898913756961
+        },
+        "ap_candidates": 0.3804926262679829,
+        "recall_candidates": 0.29435967769586835
+      },
+      "prior_state": {
+        "windows": 327574,
+        "opportunities": 188896,
+        "signals": 8505,
+        "hits": 3115,
+        "wrong_sign": 2592,
+        "flat": 2798,
+        "precision": 0.3662551440329218,
+        "recall": 0.01649055564966966,
+        "no_signal": 0.9740364009353611,
+        "false": 5390,
+        "ticker_fp_hour": 0.9883093275467899,
+        "ticker_signals_hour": 1.5596787853434648,
+        "ticker_precision": 0.3613584267244637,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 4452,
+          "hits": 1613,
+          "precision": 0.36230907457322553,
+          "recall": 0.017079265580991508
+        },
+        "sell": {
+          "count": 4053,
+          "hits": 1502,
+          "precision": 0.3705896866518628,
+          "recall": 0.01590192051157177
+        },
+        "ap_candidates": 0.36351110056008284,
+        "recall_candidates": 0.2670152580147437
+      },
+      "rule": {
+        "windows": 327574,
+        "opportunities": 188896,
+        "signals": 8749,
+        "hits": 3277,
+        "wrong_sign": 2707,
+        "flat": 2765,
+        "precision": 0.37455709223911304,
+        "recall": 0.017348170421819412,
+        "no_signal": 0.9732915310738948,
+        "false": 5472,
+        "ticker_fp_hour": 1.0020836487886338,
+        "ticker_signals_hour": 1.6025228230261896,
+        "ticker_precision": 0.37221676139189636,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 4041,
+          "hits": 1554,
+          "precision": 0.38455827765404604,
+          "recall": 0.016454543529361935
+        },
+        "sell": {
+          "count": 4708,
+          "hits": 1723,
+          "precision": 0.36597281223449446,
+          "recall": 0.018241683782581997
+        },
+        "ap_candidates": 0.3731370908386594,
+        "recall_candidates": 0.28090176581518944
+      },
+      "agreement": {
+        "windows": 327574,
+        "opportunities": 188896,
+        "signals": 8314,
+        "hits": 2831,
+        "wrong_sign": 2315,
+        "flat": 3168,
+        "precision": 0.34050998316093334,
+        "recall": 0.014987082839234288,
+        "no_signal": 0.9746194752941321,
+        "false": 5483,
+        "ticker_fp_hour": 1.003186155571148,
+        "ticker_signals_hour": 1.5210574023798815,
+        "ticker_precision": 0.3383009301012029,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 3796,
+          "hits": 1270,
+          "precision": 0.33456269757639623,
+          "recall": 0.01344740687406027
+        },
+        "sell": {
+          "count": 4518,
+          "hits": 1561,
+          "precision": 0.34550686144311643,
+          "recall": 0.016526563194782646
+        },
+        "ap_candidates": 0.3378820941095002,
+        "recall_candidates": 0.24267100977198697
+      },
+      "decision": {
+        "windows": 327574,
+        "opportunities": 188896,
+        "signals": 8739,
+        "hits": 3378,
+        "wrong_sign": 2705,
+        "flat": 2656,
+        "precision": 0.3865430827325781,
+        "recall": 0.01788285617482636,
+        "no_signal": 0.9733220585272335,
+        "false": 5361,
+        "ticker_fp_hour": 0.9806338089052166,
+        "ticker_signals_hour": 1.599268001298622,
+        "ticker_precision": 0.38514290216593766,
+        "symbols_covered": 234,
+        "symbols": 234,
+        "buy": {
+          "count": 3487,
+          "hits": 1409,
+          "precision": 0.40407226842558075,
+          "recall": 0.014919209673662143
+        },
+        "sell": {
+          "count": 5252,
+          "hits": 1969,
+          "precision": 0.3749047981721249,
+          "recall": 0.02084612615664768
+        },
+        "ap_candidates": 0.38303241750807215,
+        "recall_candidates": 0.28955940339447966
+      }
+    },
+    "24": {
+      "all_turn": {
+        "windows": 305156,
+        "opportunities": 174748,
+        "signals": 32524,
+        "hits": 11131,
+        "wrong_sign": 9369,
+        "flat": 12024,
+        "precision": 0.34223957692780715,
+        "recall": 0.06369743859729439,
+        "no_signal": 0.893418448269082,
+        "false": 21393,
+        "ticker_fp_hour": 4.195269850683502,
+        "ticker_signals_hour": 6.378602251968502,
+        "ticker_precision": 0.34119244444841645,
+        "symbols_covered": 236,
+        "symbols": 236,
+        "buy": {
+          "count": 16090,
+          "hits": 5290,
+          "precision": 0.32877563704164076,
+          "recall": 0.06207390197251851
+        },
+        "sell": {
+          "count": 16434,
+          "hits": 5841,
+          "precision": 0.35542168674698793,
+          "recall": 0.06524288762049438
+        }
+      },
+      "direction": {
+        "windows": 305156,
+        "opportunities": 174748,
+        "signals": 8220,
+        "hits": 2528,
+        "wrong_sign": 2437,
+        "flat": 3255,
+        "precision": 0.3075425790754258,
+        "recall": 0.014466546112115732,
+        "no_signal": 0.9730629579624848,
+        "false": 5692,
+        "ticker_fp_hour": 1.1142231502527957,
+        "ticker_signals_hour": 1.6091989438602123,
+        "ticker_precision": 0.30921373528486434,
+        "symbols_covered": 235,
+        "symbols": 236,
+        "buy": {
+          "count": 3952,
+          "hits": 1161,
+          "precision": 0.2937753036437247,
+          "recall": 0.013623402682437427
+        },
+        "sell": {
+          "count": 4268,
+          "hits": 1367,
+          "precision": 0.32029053420806,
+          "recall": 0.015269136685022396
+        },
+        "ap_candidates": 0.32019666380555256,
+        "recall_candidates": 0.22711346689425926
+      },
+      "turn": {
+        "windows": 305156,
+        "opportunities": 174748,
+        "signals": 8227,
+        "hits": 3358,
+        "wrong_sign": 2500,
+        "flat": 2369,
+        "precision": 0.40816822657104657,
+        "recall": 0.01921624281822968,
+        "no_signal": 0.9730400188755916,
+        "false": 4869,
+        "ticker_fp_hour": 0.9594349612153248,
+        "ticker_signals_hour": 1.6211808390545746,
+        "ticker_precision": 0.4009429892428679,
+        "symbols_covered": 236,
+        "symbols": 236,
+        "buy": {
+          "count": 3732,
+          "hits": 1403,
+          "precision": 0.3759378349410504,
+          "recall": 0.01646307834923317
+        },
+        "sell": {
+          "count": 4495,
+          "hits": 1955,
+          "precision": 0.43492769744160176,
+          "recall": 0.021836987724373653
+        },
+        "ap_candidates": 0.390859649040253,
+        "recall_candidates": 0.30167999281286495
+      },
+      "auxiliary": {
+        "windows": 305156,
+        "opportunities": 174748,
+        "signals": 8583,
+        "hits": 3555,
+        "wrong_sign": 2467,
+        "flat": 2561,
+        "precision": 0.41419084236281023,
+        "recall": 0.02034358047016275,
+        "no_signal": 0.9718734024564485,
+        "false": 5028,
+        "ticker_fp_hour": 0.9851749343191231,
+        "ticker_signals_hour": 1.6823407071042287,
+        "ticker_precision": 0.41314984264034166,
+        "symbols_covered": 236,
+        "symbols": 236,
+        "buy": {
+          "count": 3305,
+          "hits": 1326,
+          "precision": 0.40121028744326775,
+          "recall": 0.015559545182525433
+        },
+        "sell": {
+          "count": 5278,
+          "hits": 2229,
+          "precision": 0.42231906025009475,
+          "recall": 0.024897516950193797
+        },
+        "ap_candidates": 0.3972441104003063,
+        "recall_candidates": 0.3193783128200521
+      },
+      "prior_state": {
+        "windows": 305156,
+        "opportunities": 174748,
+        "signals": 8190,
+        "hits": 3191,
+        "wrong_sign": 2407,
+        "flat": 2592,
+        "precision": 0.3896214896214896,
+        "recall": 0.018260580950854945,
+        "no_signal": 0.9731612683348845,
+        "false": 4999,
+        "ticker_fp_hour": 0.9859496700967051,
+        "ticker_signals_hour": 1.6145824805115474,
+        "ticker_precision": 0.3872271830145705,
+        "symbols_covered": 236,
+        "symbols": 236,
+        "buy": {
+          "count": 4251,
+          "hits": 1585,
+          "precision": 0.37285344624794164,
+          "recall": 0.018598702197815092
+        },
+        "sell": {
+          "count": 3939,
+          "hits": 1606,
+          "precision": 0.40771769484640774,
+          "recall": 0.01793872239659544
+        },
+        "ap_candidates": 0.3819495380635314,
+        "recall_candidates": 0.2866768484412901
+      },
+      "rule": {
+        "windows": 305156,
+        "opportunities": 174748,
+        "signals": 8492,
+        "hits": 3408,
+        "wrong_sign": 2471,
+        "flat": 2613,
+        "precision": 0.4013188883655205,
+        "recall": 0.019502369125826906,
+        "no_signal": 0.9721716105860609,
+        "false": 5084,
+        "ticker_fp_hour": 0.9993362778253418,
+        "ticker_signals_hour": 1.6691617538897225,
+        "ticker_precision": 0.3981100068188748,
+        "symbols_covered": 236,
+        "symbols": 236,
+        "buy": {
+          "count": 3873,
+          "hits": 1474,
+          "precision": 0.380583526981668,
+          "recall": 0.017296206334119525
+        },
+        "sell": {
+          "count": 4619,
+          "hits": 1934,
+          "precision": 0.4187053474778091,
+          "recall": 0.021602421615825394
+        },
+        "ap_candidates": 0.39159848653415175,
+        "recall_candidates": 0.30617195220555204
+      },
+      "agreement": {
+        "windows": 305156,
+        "opportunities": 174748,
+        "signals": 8153,
+        "hits": 2587,
+        "wrong_sign": 2430,
+        "flat": 3136,
+        "precision": 0.3173065129400221,
+        "recall": 0.014804175155080458,
+        "no_signal": 0.9732825177941774,
+        "false": 5566,
+        "ticker_fp_hour": 1.0895951854894768,
+        "ticker_signals_hour": 1.5962323437273596,
+        "ticker_precision": 0.3198342124606174,
+        "symbols_covered": 235,
+        "symbols": 236,
+        "buy": {
+          "count": 3673,
+          "hits": 1132,
+          "precision": 0.3081949360196025,
+          "recall": 0.013283110970300747
+        },
+        "sell": {
+          "count": 4480,
+          "hits": 1455,
+          "precision": 0.3247767857142857,
+          "recall": 0.01625208037798653
+        },
+        "ap_candidates": 0.3242291451596834,
+        "recall_candidates": 0.23241397897763005
+      },
+      "decision": {
+        "windows": 305156,
+        "opportunities": 174748,
+        "signals": 8494,
+        "hits": 3478,
+        "wrong_sign": 2509,
+        "flat": 2507,
+        "precision": 0.409465505062397,
+        "recall": 0.01990294595646302,
+        "no_signal": 0.9721650565612343,
+        "false": 5016,
+        "ticker_fp_hour": 0.9833542270540562,
+        "ticker_signals_hour": 1.6656843602687847,
+        "ticker_precision": 0.4051090750528088,
+        "symbols_covered": 236,
+        "symbols": 236,
+        "buy": {
+          "count": 3342,
+          "hits": 1317,
+          "precision": 0.3940754039497307,
+          "recall": 0.015453937409793362
+        },
+        "sell": {
+          "count": 5152,
+          "hits": 2161,
+          "precision": 0.41944875776397517,
+          "recall": 0.02413796955108515
+        },
+        "ap_candidates": 0.3954047413574583,
+        "recall_candidates": 0.312460695355314
+      }
+    },
+    "25": {
+      "all_turn": {
+        "windows": 337248,
+        "opportunities": 197905,
+        "signals": 36198,
+        "hits": 12156,
+        "wrong_sign": 11034,
+        "flat": 13008,
+        "precision": 0.335819658544671,
+        "recall": 0.06142341022207625,
+        "no_signal": 0.8926665243381725,
+        "false": 24042,
+        "ticker_fp_hour": 4.260748081002222,
+        "ticker_signals_hour": 6.414163447513771,
+        "ticker_precision": 0.33582539420342844,
+        "symbols_covered": 236,
+        "symbols": 236,
+        "buy": {
+          "count": 18043,
+          "hits": 5576,
+          "precision": 0.30903951671008145,
+          "recall": 0.06032086024297104
+        },
+        "sell": {
+          "count": 18155,
+          "hits": 6580,
+          "precision": 0.36243459102175707,
+          "recall": 0.06238977490376045
+        }
+      },
+      "direction": {
+        "windows": 337248,
+        "opportunities": 197905,
+        "signals": 9491,
+        "hits": 3014,
+        "wrong_sign": 2910,
+        "flat": 3567,
+        "precision": 0.3175640080075861,
+        "recall": 0.015229529319623052,
+        "no_signal": 0.9718575054559256,
+        "false": 6477,
+        "ticker_fp_hour": 1.1459530997052665,
+        "ticker_signals_hour": 1.6784648448311943,
+        "ticker_precision": 0.3112463533661596,
+        "symbols_covered": 236,
+        "symbols": 236,
+        "buy": {
+          "count": 4465,
+          "hits": 1240,
+          "precision": 0.2777155655095185,
+          "recall": 0.013414251560488538
+        },
+        "sell": {
+          "count": 5026,
+          "hits": 1774,
+          "precision": 0.35296458416235577,
+          "recall": 0.0168205867293725
+        },
+        "ap_candidates": 0.32013477239815225,
+        "recall_candidates": 0.2479434024350115
+      },
+      "turn": {
+        "windows": 337248,
+        "opportunities": 197905,
+        "signals": 9611,
+        "hits": 3817,
+        "wrong_sign": 3051,
+        "flat": 2743,
+        "precision": 0.39714909998959524,
+        "recall": 0.019287031656602914,
+        "no_signal": 0.9715016842205143,
+        "false": 5794,
+        "ticker_fp_hour": 1.0344786689527001,
+        "ticker_signals_hour": 1.7139950670472341,
+        "ticker_precision": 0.40025189424793456,
+        "symbols_covered": 236,
+        "symbols": 236,
+        "buy": {
+          "count": 4495,
+          "hits": 1668,
+          "precision": 0.3710789766407119,
+          "recall": 0.01804433193781845
+        },
+        "sell": {
+          "count": 5116,
+          "hits": 2149,
+          "precision": 0.4200547302580141,
+          "recall": 0.02037623499516432
+        },
+        "ap_candidates": 0.38363037311220793,
+        "recall_candidates": 0.3140013162224416
+      },
+      "auxiliary": {
+        "windows": 337248,
+        "opportunities": 197905,
+        "signals": 9506,
+        "hits": 3923,
+        "wrong_sign": 2837,
+        "flat": 2746,
+        "precision": 0.41268672417420577,
+        "recall": 0.019822642176802,
+        "no_signal": 0.9718130278014991,
+        "false": 5583,
+        "ticker_fp_hour": 0.9880443979423399,
+        "ticker_signals_hour": 1.6831661231651376,
+        "ticker_precision": 0.4139790080827791,
+        "symbols_covered": 236,
+        "symbols": 236,
+        "buy": {
+          "count": 3915,
+          "hits": 1612,
+          "precision": 0.41174968071519796,
+          "recall": 0.0174385270286351
+        },
+        "sell": {
+          "count": 5591,
+          "hits": 2311,
+          "precision": 0.41334287247361834,
+          "recall": 0.021912275045986383
+        },
+        "ap_candidates": 0.4002677932176423,
+        "recall_candidates": 0.32272128989799276
+      },
+      "prior_state": {
+        "windows": 337248,
+        "opportunities": 197905,
+        "signals": 8932,
+        "hits": 3505,
+        "wrong_sign": 2718,
+        "flat": 2709,
+        "precision": 0.3924093148231079,
+        "recall": 0.0177105176726207,
+        "no_signal": 0.97351503937755,
+        "false": 5427,
+        "ticker_fp_hour": 0.9692573252341765,
+        "ticker_signals_hour": 1.5937037217127266,
+        "ticker_precision": 0.394595511096362,
+        "symbols_covered": 236,
+        "symbols": 236,
+        "buy": {
+          "count": 4780,
+          "hits": 1772,
+          "precision": 0.3707112970711297,
+          "recall": 0.019169398197730395
+        },
+        "sell": {
+          "count": 4152,
+          "hits": 1733,
+          "precision": 0.4173892100192678,
+          "recall": 0.016431835852312594
+        },
+        "ap_candidates": 0.3816028552655323,
+        "recall_candidates": 0.28833497861138535
+      },
+      "rule": {
+        "windows": 337248,
+        "opportunities": 197905,
+        "signals": 9316,
+        "hits": 3812,
+        "wrong_sign": 2788,
+        "flat": 2716,
+        "precision": 0.4091884929154143,
+        "recall": 0.019261767009423714,
+        "no_signal": 0.9723764114242338,
+        "false": 5504,
+        "ticker_fp_hour": 0.9790920437650233,
+        "ticker_signals_hour": 1.656798658280511,
+        "ticker_precision": 0.40898433895557623,
+        "symbols_covered": 236,
+        "symbols": 236,
+        "buy": {
+          "count": 4452,
+          "hits": 1770,
+          "precision": 0.3975741239892183,
+          "recall": 0.019147762308116704
+        },
+        "sell": {
+          "count": 4864,
+          "hits": 2042,
+          "precision": 0.4198190789473684,
+          "recall": 0.01936169002332505
+        },
+        "ap_candidates": 0.39655032878541685,
+        "recall_candidates": 0.3135899967094439
+      },
+      "agreement": {
+        "windows": 337248,
+        "opportunities": 197905,
+        "signals": 9449,
+        "hits": 3063,
+        "wrong_sign": 2903,
+        "flat": 3483,
+        "precision": 0.3241612869086676,
+        "recall": 0.015477122861979232,
+        "no_signal": 0.9719820428883196,
+        "false": 6386,
+        "ticker_fp_hour": 1.1286850227034528,
+        "ticker_signals_hour": 1.6699713753514853,
+        "ticker_precision": 0.31999815164846585,
+        "symbols_covered": 235,
+        "symbols": 236,
+        "buy": {
+          "count": 4256,
+          "hits": 1199,
+          "precision": 0.28171992481203006,
+          "recall": 0.012970715823407869
+        },
+        "sell": {
+          "count": 5193,
+          "hits": 1864,
+          "precision": 0.35894473329481996,
+          "recall": 0.017673942313162536
+        },
+        "ap_candidates": 0.32564447849387124,
+        "recall_candidates": 0.2519743336623889
+      },
+      "decision": {
+        "windows": 337248,
+        "opportunities": 197905,
+        "signals": 9647,
+        "hits": 4001,
+        "wrong_sign": 2895,
+        "flat": 2751,
+        "precision": 0.41474033378252306,
+        "recall": 0.020216770672797556,
+        "no_signal": 0.9713949378498908,
+        "false": 5646,
+        "ticker_fp_hour": 1.000288643519795,
+        "ticker_signals_hour": 1.7102728443153634,
+        "ticker_precision": 0.416823681466101,
+        "symbols_covered": 236,
+        "symbols": 236,
+        "buy": {
+          "count": 4034,
+          "hits": 1642,
+          "precision": 0.4070401586514626,
+          "recall": 0.01776306537284047
+        },
+        "sell": {
+          "count": 5613,
+          "hits": 2359,
+          "precision": 0.42027436308569394,
+          "recall": 0.022367398024007737
+        },
+        "ap_candidates": 0.4025547346426072,
+        "recall_candidates": 0.3291378743007568
+      }
+    },
+    "26": {
+      "all_turn": {
+        "windows": 339954,
+        "opportunities": 197149,
+        "signals": 35555,
+        "hits": 12049,
+        "wrong_sign": 10287,
+        "flat": 13219,
+        "precision": 0.33888342005343836,
+        "recall": 0.061116211596305335,
+        "no_signal": 0.8954123204904193,
+        "false": 23506,
+        "ticker_fp_hour": 4.144559742408858,
+        "ticker_signals_hour": 6.268465468672991,
+        "ticker_precision": 0.33775522292717247,
+        "symbols_covered": 237,
+        "symbols": 237,
+        "buy": {
+          "count": 17538,
+          "hits": 5824,
+          "precision": 0.3320789143573954,
+          "recall": 0.05905435961914805
+        },
+        "sell": {
+          "count": 18017,
+          "hits": 6225,
+          "precision": 0.3455070211466948,
+          "recall": 0.0631800097434232
+        }
+      },
+      "direction": {
+        "windows": 339954,
+        "opportunities": 197149,
+        "signals": 8014,
+        "hits": 2599,
+        "wrong_sign": 2345,
+        "flat": 3070,
+        "precision": 0.3243074619416022,
+        "recall": 0.013182922561108604,
+        "no_signal": 0.976426222371262,
+        "false": 5415,
+        "ticker_fp_hour": 0.9535606672701789,
+        "ticker_signals_hour": 1.4111092912322416,
+        "ticker_precision": 0.3237295021591712,
+        "symbols_covered": 237,
+        "symbols": 237,
+        "buy": {
+          "count": 3815,
+          "hits": 1170,
+          "precision": 0.30668414154652685,
+          "recall": 0.011863599030632421
+        },
+        "sell": {
+          "count": 4199,
+          "hits": 1429,
+          "precision": 0.34031912360085737,
+          "recall": 0.014503491393309515
+        },
+        "ap_candidates": 0.32798854255246995,
+        "recall_candidates": 0.21570254792928872
+      },
+      "turn": {
+        "windows": 339954,
+        "opportunities": 197149,
+        "signals": 7731,
+        "hits": 3128,
+        "wrong_sign": 2330,
+        "flat": 2273,
+        "precision": 0.4046048376665373,
+        "recall": 0.01586617228593602,
+        "no_signal": 0.977258687940133,
+        "false": 4603,
+        "ticker_fp_hour": 0.8149777853714552,
+        "ticker_signals_hour": 1.3680333333715664,
+        "ticker_precision": 0.4026975754003472,
+        "symbols_covered": 237,
+        "symbols": 237,
+        "buy": {
+          "count": 3502,
+          "hits": 1433,
+          "precision": 0.4091947458595089,
+          "recall": 0.01453037385546689
+        },
+        "sell": {
+          "count": 4229,
+          "hits": 1695,
+          "precision": 0.4008039725703476,
+          "recall": 0.017203231568691132
+        },
+        "ap_candidates": 0.3885593499111244,
+        "recall_candidates": 0.25960660635737404
+      },
+      "auxiliary": {
+        "windows": 339954,
+        "opportunities": 197149,
+        "signals": 9048,
+        "hits": 3576,
+        "wrong_sign": 2571,
+        "flat": 2901,
+        "precision": 0.3952254641909814,
+        "recall": 0.018138565247604602,
+        "no_signal": 0.9733846343917119,
+        "false": 5472,
+        "ticker_fp_hour": 0.9657285074727717,
+        "ticker_signals_hour": 1.596817130074489,
+        "ticker_precision": 0.3931066642333534,
+        "symbols_covered": 237,
+        "symbols": 237,
+        "buy": {
+          "count": 3484,
+          "hits": 1418,
+          "precision": 0.4070034443168771,
+          "recall": 0.014378276431997242
+        },
+        "sell": {
+          "count": 5564,
+          "hits": 2158,
+          "precision": 0.3878504672897196,
+          "recall": 0.02190240337772004
+        },
+        "ap_candidates": 0.3904975299985256,
+        "recall_candidates": 0.29678811519628184
+      },
+      "prior_state": {
+        "windows": 339954,
+        "opportunities": 197149,
+        "signals": 8694,
+        "hits": 3265,
+        "wrong_sign": 2482,
+        "flat": 2947,
+        "precision": 0.3755463538072234,
+        "recall": 0.016561078169303422,
+        "no_signal": 0.9744259517464128,
+        "false": 5429,
+        "ticker_fp_hour": 0.9606151447607166,
+        "ticker_signals_hour": 1.5378395620356724,
+        "ticker_precision": 0.3728142336268292,
+        "symbols_covered": 237,
+        "symbols": 237,
+        "buy": {
+          "count": 4533,
+          "hits": 1661,
+          "precision": 0.36642400176483564,
+          "recall": 0.016842254692205513
+        },
+        "sell": {
+          "count": 4161,
+          "hits": 1604,
+          "precision": 0.38548425859168467,
+          "recall": 0.016279636245534263
+        },
+        "ap_candidates": 0.37005570023394174,
+        "recall_candidates": 0.2709768445514151
+      },
+      "rule": {
+        "windows": 339954,
+        "opportunities": 197149,
+        "signals": 8934,
+        "hits": 3488,
+        "wrong_sign": 2507,
+        "flat": 2939,
+        "precision": 0.39041862547571077,
+        "recall": 0.0176922023444197,
+        "no_signal": 0.9737199738788189,
+        "false": 5446,
+        "ticker_fp_hour": 0.9624000442093182,
+        "ticker_signals_hour": 1.5787473652284871,
+        "ticker_precision": 0.38758436476003827,
+        "symbols_covered": 237,
+        "symbols": 237,
+        "buy": {
+          "count": 4135,
+          "hits": 1627,
+          "precision": 0.3934703748488513,
+          "recall": 0.016497500532340982
+        },
+        "sell": {
+          "count": 4799,
+          "hits": 1861,
+          "precision": 0.38778912273390287,
+          "recall": 0.018888031828515752
+        },
+        "ap_candidates": 0.38361000465607936,
+        "recall_candidates": 0.2894846045314964
+      },
+      "agreement": {
+        "windows": 339954,
+        "opportunities": 197149,
+        "signals": 7999,
+        "hits": 2623,
+        "wrong_sign": 2344,
+        "flat": 3032,
+        "precision": 0.32791598949868733,
+        "recall": 0.013304657898340849,
+        "no_signal": 0.9764703459879867,
+        "false": 5376,
+        "ticker_fp_hour": 0.9466726008525044,
+        "ticker_signals_hour": 1.4085160132257324,
+        "ticker_precision": 0.32938270972321604,
+        "symbols_covered": 237,
+        "symbols": 237,
+        "buy": {
+          "count": 3609,
+          "hits": 1132,
+          "precision": 0.313660293710169,
+          "recall": 0.01147828555784265
+        },
+        "sell": {
+          "count": 4390,
+          "hits": 1491,
+          "precision": 0.3396355353075171,
+          "recall": 0.015132754140954855
+        },
+        "ap_candidates": 0.3313519738244167,
+        "recall_candidates": 0.2176944144742302
+      },
+      "decision": {
+        "windows": 339954,
+        "opportunities": 197149,
+        "signals": 8652,
+        "hits": 3451,
+        "wrong_sign": 2485,
+        "flat": 2716,
+        "precision": 0.3988673139158576,
+        "recall": 0.017504527032853323,
+        "no_signal": 0.9745494978732416,
+        "false": 5201,
+        "ticker_fp_hour": 0.9182008293380789,
+        "ticker_signals_hour": 1.5274567776551249,
+        "ticker_precision": 0.39719277934344865,
+        "symbols_covered": 237,
+        "symbols": 237,
+        "buy": {
+          "count": 3381,
+          "hits": 1383,
+          "precision": 0.4090505767524401,
+          "recall": 0.014023382443901401
+        },
+        "sell": {
+          "count": 5271,
+          "hits": 2068,
+          "precision": 0.3923354202238664,
+          "recall": 0.02098895745371874
+        },
+        "ap_candidates": 0.3915813136775607,
+        "recall_candidates": 0.2864138102747116
+      }
+    },
+    "27": {
+      "all_turn": {
+        "windows": 338768,
+        "opportunities": 193856,
+        "signals": 35661,
+        "hits": 12043,
+        "wrong_sign": 10193,
+        "flat": 13425,
+        "precision": 0.33770786012730997,
+        "recall": 0.06212343182568505,
+        "no_signal": 0.8947332687857177,
+        "false": 23618,
+        "ticker_fp_hour": 4.170116124638449,
+        "ticker_signals_hour": 6.292699197981042,
+        "ticker_precision": 0.33665595985822316,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 17663,
+          "hits": 5891,
+          "precision": 0.3335220517465889,
+          "recall": 0.06133838673066711
+        },
+        "sell": {
+          "count": 17998,
+          "hits": 6152,
+          "precision": 0.3418157573063674,
+          "recall": 0.0628942391248786
+        }
+      },
+      "direction": {
+        "windows": 338768,
+        "opportunities": 193856,
+        "signals": 8656,
+        "hits": 2722,
+        "wrong_sign": 2562,
+        "flat": 3372,
+        "precision": 0.31446395563770796,
+        "recall": 0.014041350280620667,
+        "no_signal": 0.9744485901856138,
+        "false": 5934,
+        "ticker_fp_hour": 1.0442177036241582,
+        "ticker_signals_hour": 1.5232216745807967,
+        "ticker_precision": 0.31102743700603147,
+        "symbols_covered": 236,
+        "symbols": 238,
+        "buy": {
+          "count": 4153,
+          "hits": 1323,
+          "precision": 0.3185648928485432,
+          "recall": 0.013775366770441791
+        },
+        "sell": {
+          "count": 4503,
+          "hits": 1399,
+          "precision": 0.3106817677104153,
+          "recall": 0.014302509840004089
+        },
+        "ap_candidates": 0.32297318285422055,
+        "recall_candidates": 0.2260234160923358
+      },
+      "turn": {
+        "windows": 338768,
+        "opportunities": 193856,
+        "signals": 8942,
+        "hits": 3615,
+        "wrong_sign": 2696,
+        "flat": 2631,
+        "precision": 0.4042719749496757,
+        "recall": 0.018647862330802244,
+        "no_signal": 0.9736043546025599,
+        "false": 5327,
+        "ticker_fp_hour": 0.9418353630291725,
+        "ticker_signals_hour": 1.580910598310905,
+        "ticker_precision": 0.40516116634593097,
+        "symbols_covered": 237,
+        "symbols": 238,
+        "buy": {
+          "count": 4039,
+          "hits": 1648,
+          "precision": 0.40802178757118096,
+          "recall": 0.01715933819931071
+        },
+        "sell": {
+          "count": 4903,
+          "hits": 1967,
+          "precision": 0.4011829492147665,
+          "recall": 0.020109390175330984
+        },
+        "ap_candidates": 0.39155511252123143,
+        "recall_candidates": 0.3001743751556921
+      },
+      "auxiliary": {
+        "windows": 338768,
+        "opportunities": 193856,
+        "signals": 9343,
+        "hits": 3816,
+        "wrong_sign": 2576,
+        "flat": 2951,
+        "precision": 0.40843412180241895,
+        "recall": 0.0196847144272037,
+        "no_signal": 0.9724206536626836,
+        "false": 5527,
+        "ticker_fp_hour": 0.9800024899510449,
+        "ticker_signals_hour": 1.6529726500756228,
+        "ticker_precision": 0.4036555441575415,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 3512,
+          "hits": 1497,
+          "precision": 0.42625284738041,
+          "recall": 0.015587093012359304
+        },
+        "sell": {
+          "count": 5831,
+          "hits": 2319,
+          "precision": 0.39770193791802433,
+          "recall": 0.023708020242294126
+        },
+        "ap_candidates": 0.3961055883333244,
+        "recall_candidates": 0.31686456862907914
+      },
+      "prior_state": {
+        "windows": 338768,
+        "opportunities": 193856,
+        "signals": 9005,
+        "hits": 3459,
+        "wrong_sign": 2545,
+        "flat": 3001,
+        "precision": 0.38411993337034983,
+        "recall": 0.017843141300759327,
+        "no_signal": 0.9734183866244746,
+        "false": 5546,
+        "ticker_fp_hour": 0.9866465813218177,
+        "ticker_signals_hour": 1.5983376097869377,
+        "ticker_precision": 0.3762714594143229,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 4619,
+          "hits": 1725,
+          "precision": 0.3734574583243126,
+          "recall": 0.017961079122458118
+        },
+        "sell": {
+          "count": 4386,
+          "hits": 1734,
+          "precision": 0.3953488372093023,
+          "recall": 0.017727342432142308
+        },
+        "ap_candidates": 0.3724080933981966,
+        "recall_candidates": 0.28722079216142155
+      },
+      "rule": {
+        "windows": 338768,
+        "opportunities": 193856,
+        "signals": 9223,
+        "hits": 3733,
+        "wrong_sign": 2591,
+        "flat": 2899,
+        "precision": 0.40474899707253603,
+        "recall": 0.019256561571475733,
+        "no_signal": 0.972774878382846,
+        "false": 5490,
+        "ticker_fp_hour": 0.9751391717233144,
+        "ticker_signals_hour": 1.6346818908732708,
+        "ticker_precision": 0.3982486034739642,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 4129,
+          "hits": 1689,
+          "precision": 0.409057883264713,
+          "recall": 0.01758623921033725
+        },
+        "sell": {
+          "count": 5094,
+          "hits": 2044,
+          "precision": 0.4012563800549666,
+          "recall": 0.02089659050247917
+        },
+        "ap_candidates": 0.3890304710793985,
+        "recall_candidates": 0.3099725981898198
+      },
+      "agreement": {
+        "windows": 338768,
+        "opportunities": 193856,
+        "signals": 8733,
+        "hits": 2797,
+        "wrong_sign": 2576,
+        "flat": 3360,
+        "precision": 0.32027939997709837,
+        "recall": 0.014428235391218224,
+        "no_signal": 0.9742212959901762,
+        "false": 5936,
+        "ticker_fp_hour": 1.0445957348443282,
+        "ticker_signals_hour": 1.5368832801983185,
+        "ticker_precision": 0.31340329946576057,
+        "symbols_covered": 237,
+        "symbols": 238,
+        "buy": {
+          "count": 3968,
+          "hits": 1296,
+          "precision": 0.32661290322580644,
+          "recall": 0.01349423683635114
+        },
+        "sell": {
+          "count": 4765,
+          "hits": 1501,
+          "precision": 0.3150052465897167,
+          "recall": 0.015345294688953636
+        },
+        "ap_candidates": 0.32847944248469646,
+        "recall_candidates": 0.23225110022419662
+      },
+      "decision": {
+        "windows": 338768,
+        "opportunities": 193856,
+        "signals": 9211,
+        "hits": 3786,
+        "wrong_sign": 2572,
+        "flat": 2853,
+        "precision": 0.41103028987080664,
+        "recall": 0.019529960382964676,
+        "no_signal": 0.9728103008548623,
+        "false": 5425,
+        "ticker_fp_hour": 0.9622844192620005,
+        "ticker_signals_hour": 1.6303650961930565,
+        "ticker_precision": 0.4051625490978355,
+        "symbols_covered": 238,
+        "symbols": 238,
+        "buy": {
+          "count": 3558,
+          "hits": 1519,
+          "precision": 0.42692523889825745,
+          "recall": 0.015816161847544277
+        },
+        "sell": {
+          "count": 5653,
+          "hits": 2267,
+          "precision": 0.4010260038917389,
+          "recall": 0.0231764044369473
+        },
+        "ap_candidates": 0.39817419426068235,
+        "recall_candidates": 0.3143734949763348
+      }
+    }
+  },
+  "nominal_delay_minutes": 0
+}

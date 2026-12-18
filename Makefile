@@ -1,6 +1,6 @@
 RUN ?= .runs/october
 UV = uv run --frozen
-.PHONY: demo evaluate reproduce prepare labels train validate test walk higher tape
+.PHONY: demo evaluate reproduce prepare labels train validate test walk higher tape decision
 
 demo:
 	sh deployment/stack/run.sh full up -d --build --wait
@@ -23,3 +23,6 @@ higher:
 
 tape:
 	$(UV) python -m stack.tape "$(DATASET)" "$(TAPE)" --symbols ASTR,ZEC,BTW,WLFI,LAB,US --day 2026-10-25 --minutes 4320
+
+decision:
+	$(UV) python -u decision_study.py "$(DATASET)" "$(RUN)"

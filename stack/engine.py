@@ -20,6 +20,7 @@ from labels_v1 import ATR_PERIOD, HISTORY, MINUTE_MS
 from mock_receiver import EVENTS, FEATURE_SCHEMA_VERSION, STATES
 from signals64 import extra
 from stability_continuous import decide
+from stack.decision import Decision
 from stack.turn import BALANCE_CUT, BUDGET, Turn
 from stack.turn_features import BASE, recent
 from window64 import COLUMNS
@@ -127,7 +128,8 @@ class Engine:
             'fp_hour': BUDGET,
         }
         self.source_version = version
-        self.version = (
+        self.decision = Decision()
+        self.version = self.decision.joint_version(
             'market-1m-v31/' + _version(self.turn, self.direction, FEATURE_SCHEMA_VERSION).split('/')[-1]
         )
         self.baseline_version = (
@@ -169,24 +171,33 @@ class Engine:
             output: list[Payload | None] = []
             for i, p in enumerate(event.tolist()):
                 event_p = [p * (1 - float(up[i])), 1 - p, p * float(up[i])]
-                output.append(
-                    {
-                        'predicted_turn_event': EVENTS[calls[i] + 1] if design.usable[i] else None,
-                        **({} if design.usable[i] else {'event_reason': 'zero_atr'}),
-                        'predicted_turn_state': STATES[states[i] + 1],
-                        'event_probabilities': dict(zip(EVENTS, event_p, strict=True))
-                        if design.usable[i]
-                        else None,
-                        'state_probabilities': dict(zip(STATES, probs[i].tolist(), strict=True)),
-                        'model_version': self.baseline_version if baseline else self.version,
-                        'event_model_version': turn.version,
-                        'turn_score': float(score[i]) if design.usable[i] else None,
-                        'turn_threshold': cut,
-                        'target_fp_hour': None if baseline else BUDGET,
-                        'state_model_version': self.direction.version,
-                        'feature_schema_version': FEATURE_SCHEMA_VERSION,
-                    }
-                )
+                row: Payload = {
+                    'predicted_turn_event': EVENTS[calls[i] + 1] if design.usable[i] else None,
+                    **({} if design.usable[i] else {'event_reason': 'zero_atr'}),
+                    'predicted_turn_state': STATES[states[i] + 1],
+                    'event_probabilities': dict(zip(EVENTS, event_p, strict=True))
+                    if design.usable[i]
+                    else None,
+                    'state_probabilities': dict(zip(STATES, probs[i].tolist(), strict=True)),
+                    'model_version': self.baseline_version if baseline else self.version,
+                    'event_model_version': turn.version,
+                    'turn_score': float(score[i]) if design.usable[i] else None,
+                    'turn_threshold': cut,
+                    'target_fp_hour': None if baseline else BUDGET,
+                    'state_model_version': self.direction.version,
+                    'feature_schema_version': FEATURE_SCHEMA_VERSION,
+                }
+                if baseline:
+                    row.update(
+                        decision=None,
+                        decision_probability=None,
+                        decision_threshold=None,
+                        decision_model_version=None,
+                        decision_reason='not_applicable',
+                    )
+                else:
+                    row.update(self.decision.predict(row))
+                output.append(row)
             return output
 
         return result(False), result(True)

@@ -8,7 +8,7 @@
     "MarketScreener"
   ],
   "schemaVersion": 39,
-  "version": 4,
+  "version": 5,
   "refresh": "30s",
   "time": {
     "from": "2026-10-01T00:00:00.000Z",
@@ -514,6 +514,59 @@
             ]
           }
         ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      }
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Decision · движение за пять минут",
+      "description": "Только доступные прогнозы с известным исходом. Строки показывают фактическое движение от цены закрытия, столбцы — прогнозы. Нет сигнала означает no_turn или below_threshold. Просроченные окна и нулевой ATR исключены.",
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 24,
+        "h": 7
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "ms-postgres"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "postgres",
+            "uid": "ms-postgres"
+          },
+          "refId": "A",
+          "format": "table",
+          "editorMode": "code",
+          "rawQuery": true,
+          "rawSql": "SELECT left(split_part(version,'/',-1),7) AS \"Версия\", actual_decision AS \"Факт\",\n       count(*) FILTER (WHERE decision='SELL') AS \"SELL\",\n       count(*) FILTER (WHERE decision='NONE') AS \"Нет сигнала\",\n       count(*) FILTER (WHERE decision='BUY') AS \"BUY\"\nFROM ms_decision_quality\nWHERE mode = ${source:sqlstring} AND ts BETWEEN ${__from} AND ${__to}\nGROUP BY version, actual_decision\nORDER BY version, actual_decision"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "minWidth": 56
+          }
+        },
+        "overrides": []
       },
       "options": {
         "showHeader": true,

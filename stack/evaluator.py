@@ -17,6 +17,7 @@ from mock_receiver import EVENTS, STATES
 from stack import metrics as met
 from stack import schema as s
 from stack.db import connect, write
+from stack.decision import ACTIONS, actual
 from stack.storage import put
 from window64 import COLUMNS
 
@@ -39,7 +40,8 @@ def evaluate(c: Connection, limit: int | None = 64) -> int:
             arrived = np.array([r.received_at for r in rows], dtype='int64')
             available = np.lib.stride_tricks.sliding_window_view(arrived, 69).max(axis=1)
             confirmed = []
-            for i in np.flatnonzero(y.direction.notna() & x.timestamp.between(lo, hi)):
+            anchors = np.flatnonzero(y.direction.notna() & x.timestamp.between(lo, hi))
+            for i, action in zip(anchors, actual(x, anchors), strict=True):
                 confirmed.append(
                     {
                         'run': run,
@@ -48,6 +50,7 @@ def evaluate(c: Connection, limit: int | None = 64) -> int:
                         'version': LABEL_VERSION,
                         'actual_state': STATES[int(y.direction.iat[i]) + 1],
                         'actual_event': EVENTS[int(y.turn.iat[i]) + 1] if pd.notna(y.turn.iat[i]) else None,
+                        'decision_5m': ACTIONS[action + 1] if action != 9 else None,
                         'available_at': max(
                             int(available[i - 63]), int(y.label_available_timestamp.iat[i])
                         ),

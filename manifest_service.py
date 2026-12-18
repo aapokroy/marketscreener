@@ -1,4 +1,4 @@
-"""Record the active two heads separately from their legacy training metadata."""
+"""Record the active models separately from their legacy training metadata."""
 
 import json
 from hashlib import file_digest
@@ -13,7 +13,7 @@ def write_manifest() -> None:
     path = ROOT / 'manifests/model-manifest.json'
     m = json.loads(path.read_text())
     m.update(
-        release='MarketScreener-3.1.0',
+        release='MarketScreener-3.2.0',
         model_version=e.version,
         base_version=e.source_version,
         output_contract=OUTPUT_CONTRACT,
@@ -29,6 +29,20 @@ def write_manifest() -> None:
         probabilities='auxiliary 3C',
         calibration_days=[20, 21],
     )
+    m['decision'] = {
+        'version': e.decision.version,
+        'class_order': ['SELL', 'NONE', 'BUY'],
+        'wire_abstention': None,
+        'estimator': 'configs/decision.json',
+        'threshold': e.decision.threshold,
+        'input': 'frozen Direction and primary Turn alerts on the same snapshot',
+        'base_model': e.decision.base,
+        'target': 'signed change of close at t+5 >= one prior ATR(30), no truth gate on Turn',
+        'available_after_ms_from_open': 360000,
+        'meta_train_days': [17, 18, 19],
+        'calibration_days': [20, 21],
+        'retention_on_validation': 0.25,
+    }
     m['state'].update(
         classes=list(EXTERNAL.values()), internal_to_public=EXTERNAL, version=e.direction.version
     )
@@ -40,6 +54,10 @@ def write_manifest() -> None:
             if p.suffix in {'.cbm', '.json'}
         ],
         'experiment/turn_range/front.csv',
+        'stack/decision.py',
+        'configs/decision.json',
+        'stack/engine.py',
+        'alembic/versions/v007.py',
         'stack/turn.py',
         'stack/turn_features.py',
         'manifests/service-model.json',

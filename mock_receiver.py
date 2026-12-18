@@ -1,4 +1,4 @@
-"""Local 1m dry run. Validate one DS snapshot, score two heads and accept each key once."""
+"""Local 1m dry run. Score one DS snapshot and accept each key once."""
 
 from __future__ import annotations
 
@@ -29,15 +29,25 @@ from ds64 import (
 from features import _computed
 from labels_v1 import MINUTE_MS
 from signals64 import extra
+from stack.decision import Decision
 from stack.turn import BUDGET, Turn
 from stack.turn_features import BASE, recent
 from train import NAMES
 
-OUTPUT_CONTRACT = 'marketscreener-mock-1m-v2'
+OUTPUT_CONTRACT = 'marketscreener-mock-1m-v3'
 FEATURE_SCHEMA_VERSION = 'ohlcv-64x6-1m-v1.3.0'
 EVENTS = ('TURN_DOWN', 'NO_TURN', 'TURN_UP')
 STATES = ('DOWN', 'FLAT', 'UP')
 EXTERNAL = dict(zip(STATES, ('SELL_HOLD', 'NEUTRAL', 'BUY_HOLD'), strict=True))
+
+
+def suppress_expired(result: Payload) -> None:
+    """The fifth future close occurs six minutes after the anchor's opening."""
+    if (
+        result.get('decision_model_version') is not None
+        and result['createdAt'] >= result['windowEndTimestamp'] + 6 * MINUTE_MS
+    ):
+        result.update(decision=None, decision_reason='expired', decision_probability=None)
 
 
 def public_result(result: Payload) -> Payload:
@@ -138,8 +148,10 @@ class MockReceiver:
             raise ValueError('incompatible_models')
         versions = [self.turn.version, self.direction.version, self.feature_schema_version]
         self.model_version = 'joint-1m-v1/' + sha256(json.dumps(versions).encode()).hexdigest()[:16]
-        if not legacy:
-            self.model_version = 'market-1m-v31/' + self.model_version.split('/')[-1]
+        self.decision = None if legacy else Decision()
+        if self.decision is not None:
+            base = 'market-1m-v31/' + self.model_version.split('/')[-1]
+            self.model_version = self.decision.joint_version(base)
         self._lock = Lock()
         self._db = sqlite3.connect(db_path, check_same_thread=False)
         try:
@@ -158,8 +170,13 @@ class MockReceiver:
         try:
             generated = envelope_time(request, now_ms)
         except ValueError as error:
-            return [rejected(str(error))]
-        return [public_result(self._item(item, generated, now_ms)) for item in request['items']]
+            results = [rejected(str(error))]
+        else:
+            results = [public_result(self._item(item, generated, now_ms)) for item in request['items']]
+        if self.decision is None:
+            for row in results:
+                row['contractVersion'] = 'marketscreener-mock-1m-v2'
+        return results
 
     def _item(self, item: object, generated: int, received: int) -> Payload:
         if not isinstance(item, dict):
@@ -187,6 +204,24 @@ class MockReceiver:
                         raise
                     event, event_p = None, None
                 state, state_p = named(direction, STATES)
+                heads: Payload = {
+                    'predicted_turn_event': event,
+                    **({'event_reason': 'zero_atr'} if event is None else {}),
+                    'event_probabilities': event_p,
+                    'predicted_turn_state': state,
+                    'state_probabilities': state_p,
+                    'model_version': self.model_version,
+                    'feature_schema_version': self.feature_schema_version,
+                    'event_model_version': self.turn.version,
+                    'state_model_version': self.direction.version,
+                }
+                if self.decision is not None:
+                    heads.update(
+                        turn_score=head['score'] if event is not None else None,
+                        turn_threshold=self.turn.policy['cut'],
+                        target_fp_hour=BUDGET,
+                    )
+                    heads.update(self.decision.predict(heads))
                 created = received if self.clock_ms is None else timestamp(self.clock_ms())
                 if created < received:
                     return rejected('invalid_clock', symbol=symbol)
@@ -212,22 +247,9 @@ class MockReceiver:
                 'createdAt': created,
                 'ageFromCloseMs': received - end - MINUTE_MS,
                 'price': float(bars.close.iloc[-1]),
-                'predicted_turn_event': event,
-                **({'event_reason': 'zero_atr'} if event is None else {}),
-                'event_probabilities': event_p,
-                'predicted_turn_state': state,
-                'state_probabilities': state_p,
-                'model_version': self.model_version,
-                'feature_schema_version': self.feature_schema_version,
-                'event_model_version': self.turn.version,
-                'state_model_version': self.direction.version,
+                **heads,
             }
-            if isinstance(self.turn, ScalarTurn):
-                result.update(
-                    turn_score=head['score'] if event is not None else None,
-                    turn_threshold=self.turn.policy['cut'],
-                    target_fp_hour=BUDGET,
-                )
+            suppress_expired(result)
             # Accepted IDs only. Neither past bars nor past predictions enter inference.
             try:
                 with self._db:

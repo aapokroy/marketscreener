@@ -14,7 +14,7 @@ from sqlalchemy import Connection, Table, delete, select
 from sqlalchemy.dialects import postgresql, sqlite
 
 from labels_v1 import MINUTE_MS as M
-from mock_receiver import OUTPUT_CONTRACT, public_result, rejected, utc_ms
+from mock_receiver import OUTPUT_CONTRACT, public_result, rejected, suppress_expired, utc_ms
 from stack import metrics as met
 from stack import schema as s
 from stack.db import Record
@@ -245,6 +245,7 @@ def persist(
                 ageFromCloseMs=recv - ts - M,
                 price=matrix[-1][4],
             )
+            suppress_expired(result)
             event, state = p['predicted_turn_event'], p['predicted_turn_state']
             preds.append(
                 dict(
@@ -311,5 +312,9 @@ def observations(
                     met.increment(met.predictions.labels(field, label))
                 else:
                     met.increment(met.prediction_skips.labels(field, out['event_reason']))
+            if out['decision'] is not None:
+                met.increment(met.predictions.labels('decision', out['decision']))
+            else:
+                met.increment(met.prediction_skips.labels('decision', out['decision_reason']))
         met.increment(met.windows.labels(out['status'], out.get('reason', 'none')))
     put(c, s.observations, rows)

@@ -13,7 +13,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from check_period import envelope, synthetic
 from labels_v1 import MINUTE_MS as M
@@ -22,6 +22,7 @@ from stack import analytics, api, runtime, storage
 from stack import schema as s
 from stack.db import Record, write
 from stack.evaluator import evaluate
+from stack.tape import load_tape
 
 
 @dataclass
@@ -72,6 +73,7 @@ def test_contract_and_boundaries(client: TestClient, clock: Clock) -> None:
     assert client.get('/health').json() == {'status': 'OK'}
     ready = client.get('/ready').json()
     assert ready['status'] == 'READY' and ready['max_delay_ms'] == 5 * M
+    assert ready['output_contract'] == 'marketscreener-mock-1m-v3'
     assert client.get('/api/meta').json()['symbols'] == []
     assert client.post('/api/replay', json={'action': 'play'}).status_code == 422
     assert client.post('/internal/tick').status_code == 404
@@ -119,6 +121,10 @@ def test_contract_and_boundaries(client: TestClient, clock: Clock) -> None:
     assert out[3]['event_probabilities'] is out[3]['predicted_turn_event'] is None
     assert set(out[3]['state_probabilities']) == {'SELL_HOLD', 'NEUTRAL', 'BUY_HOLD'}
     assert out[3]['predicted_turn_state'] in out[3]['state_probabilities']
+    assert out[4]['decision_reason'] == 'expired' and out[4]['decision'] is None
+    assert out[4]['decision_threshold'] == ready['decision_threshold']
+    assert out[4]['decision_model_version'] == ready['decision_model_version']
+    assert all('decision' not in r for r in out if r['status'] != 'OK')
     with closing(MockReceiver()) as reference:
         engine = client.app.state.runtime.engine
         assert reference.model_version == engine.version
@@ -155,6 +161,11 @@ def test_revisions_shap_and_process_restart(clock: Clock) -> None:
             'shap',
             'event_probabilities',
             'state_probabilities',
+            'decision',
+            'decision_probability',
+            'decision_reason',
+            'decision_threshold',
+            'decision_model_version',
             'received_at',
         ):
             assert after[field] == initial[field]
@@ -165,6 +176,69 @@ def test_revisions_shap_and_process_restart(clock: Clock) -> None:
     with TestClient(api.create_app()) as restarted:
         assert post(restarted, packet)[0]['reason'] == 'duplicate'
         assert detail(restarted, key)['latest'] == after['latest']
+
+
+@pytest.mark.parametrize(('symbol', 'i', 'side'), [('DEMO1', 87, 'BUY'), ('DEMO2', 111, 'SELL')])
+@pytest.mark.parametrize('delay', [-1, 0])
+def test_decision_expiry_at_creation(
+    client: TestClient,
+    clock: Clock,
+    monkeypatch: pytest.MonkeyPatch,
+    symbol: str,
+    i: int,
+    side: str,
+    delay: int,
+) -> None:
+    bars = load_tape(None)[symbol]
+    packet = envelope(bars.iloc[i - 63 : i + 1])
+    t = int(bars.timestamp.iat[i])
+    clock.ms = t + M + 250
+    created = t + 6 * M + delay
+    with monkeypatch.context() as patch, closing(MockReceiver(clock_ms=lambda: created)) as mock:
+        patch.setattr(storage, 'utc_ms', lambda: created)
+        (out,) = post(client, packet)
+        assert [out] == mock.score_envelope(packet, now_ms=clock.ms)
+        for duplicate in (post(client, packet), mock.score_envelope(packet, now_ms=clock.ms)):
+            assert duplicate[0]['reason'] == 'duplicate' and 'decision' not in duplicate[0]
+    assert out['generatedAt'] == t + M and out['receivedAt'] == clock.ms and out['createdAt'] == created
+    assert out['predicted_turn_event'] == ('TURN_UP' if side == 'BUY' else 'TURN_DOWN')
+    if delay < 0:
+        assert out['decision'] == side and out['decision_reason'] == 'signal'
+        assert out['decision_probability'] >= out['decision_threshold']
+    else:
+        assert out['decision'] is out['decision_probability'] is None
+        assert out['decision_reason'] == 'expired'
+    key = {'symbol': symbol, 'ts': t, 'version': out['model_version']}
+    saved = detail(client, key)
+    assert saved['decision'] == out['decision'] and saved['decision_reason'] == out['decision_reason']
+    assert saved['actual_decision'] is None
+    clock.ms = t + 6 * M
+    post(client, envelope(bars.iloc[i - 58 : i + 6]))
+    saved = detail(client, key)
+    assert saved['actual_decision'] in ('BUY', 'SELL', 'NONE')
+    assert saved['decision_available_at'] == t + 6 * M
+    with client.app.state.runtime.db.connect() as c:
+        assert c.scalar(text('SELECT count(*) FROM ms_decision_quality')) == int(delay < 0)
+
+
+def test_decision_error_does_not_claim_id(
+    client: TestClient, clock: Clock, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    packet = envelope(synthetic('001', 64))
+
+    def failed(item: Record) -> Record:
+        raise ValueError('bad model')
+
+    with closing(MockReceiver()) as mock:
+        with monkeypatch.context() as patch:
+            patch.setattr(client.app.state.runtime.engine.decision, 'predict', failed)
+            patch.setattr(mock.decision, 'predict', failed)
+            (error,) = post(client, packet)
+            assert [error] == mock.score_envelope(packet, now_ms=clock.ms)
+            assert error['reason'] == 'model_error' and 'decision' not in error
+            assert client.get('/api/meta').json()['symbols'] == []
+        (ok,) = post(client, packet)
+        assert ok['status'] == 'OK' and [ok] == mock.score_envelope(packet, now_ms=clock.ms)
 
 
 def test_round_trip_revision_in_one_packet(client: TestClient) -> None:
@@ -218,7 +292,7 @@ def test_delayed_label_and_price_correction(client: TestClient, clock: Clock) ->
     key = {'symbol': '001', 'ts': t, 'version': first['model_version']}
     before = detail(client, key)
     assert before['label_available_at'] is None
-    assert 'actual_decision' not in before
+    assert before['actual_decision'] is before['decision_available_at'] is None
     clock.ms = t + 3 * M
     (second,) = post(client, envelope(bars.iloc[11:75]))
     assert 'confirmation' not in second
@@ -231,6 +305,8 @@ def test_delayed_label_and_price_correction(client: TestClient, clock: Clock) ->
     post(client, packet)
     confirmed = detail(client, key)
     assert confirmed['label_available_at'] == clock.ms
+    assert confirmed['decision_available_at'] == clock.ms
+    assert confirmed['actual_decision'] == 'BUY'
     # The target can be outside the displayed slice, even while the issue bar is still pending.
     visible = rows(client, key['version'], limit=1, end=t + 2 * M)[0]
     assert visible['actual_event'] is None
@@ -244,7 +320,22 @@ def test_delayed_label_and_price_correction(client: TestClient, clock: Clock) ->
     packet['items'][0]['features'][-5][1:5] = [100.0] * 4
     assert post(client, packet)[0]['reason'] == 'duplicate'
     assert rows(client, key['version'], limit=1, end=t)[0]['actual_event'] == 'NO_TURN'
-    assert detail(client, key)['label_available_at'] == clock.ms
+    after = detail(client, key)
+    assert after['label_available_at'] == clock.ms
+    assert after['actual_decision'] == 'BUY'  # Scored independently of the event label.
+    clock.ms += 1000
+    packet['generatedAt'] = clock.ms
+    packet['items'][0]['features'][-1][1:5] = [100.0] * 4
+    assert post(client, packet)[0]['reason'] == 'duplicate'
+    after = detail(client, key)
+    assert after['actual_decision'] == 'SELL'
+    assert after['decision_available_at'] == clock.ms
+    assert after['decision'] == first['decision']
+    assert rows(client, key['version'], limit=1, end=t)[0]['actual_decision'] == 'SELL'
+    with client.app.state.runtime.db.connect() as c:
+        row = c.execute(text('SELECT * FROM ms_decision_quality')).one()
+    assert row.version == key['version'] and row.actual_decision == 'SELL'
+    assert row.decision == (first['decision'] or 'NONE')
 
 
 def test_demo_clock_notes_and_isolation(clock: Clock, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -391,22 +482,39 @@ def test_model_failure_never_creates_a_prediction(clock: Clock, monkeypatch: pyt
         assert post(c, packet)[0]['status'] == 'OK'
 
 
-def test_primary_has_both_heads_and_comparison_stays_independent(
+def test_primary_has_decision_and_comparison_stays_independent(
     clock: Clock,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv('MS_MODE', 'demo')
     with TestClient(api.create_app()) as c:
         meta = c.get('/api/meta').json()
-        assert 'decision_policy' not in meta
         primary, comparison = meta['versions']
+        eligible = 0
         for symbol in meta['symbols']:
             for version in [primary, comparison]:
                 data = rows(c, version, symbol)
                 assert any(row['state'] for row in data)
-                assert all(
-                    not {'decision', 'decision_info', 'actual_decision'} & row.keys() for row in data
-                )
+                assert all(row['actual_decision'] is None for row in data[-5:])
+                for row in data:
+                    if not row['state']:
+                        assert row['decision_reason'] is None
+                    elif version == comparison:
+                        assert row['decision_reason'] == 'not_applicable'
+                        assert row['decision'] is row['decision_model_version'] is None
+                    else:
+                        assert row['decision_model_version']
+                        assert row['decision_reason'] in (
+                            'signal',
+                            'below_threshold',
+                            'no_turn',
+                            'zero_atr',
+                        )
+                        assert (row['decision'] is not None) == (row['decision_reason'] == 'signal')
+                        if row['actual_decision'] is not None and row['decision_reason'] != 'zero_atr':
+                            eligible += 1
+        with c.app.state.runtime.db.connect() as db:
+            assert db.scalar(text('SELECT count(*) FROM ms_decision_quality')) == eligible > 0
 
 
 def test_upgrade_preserves_old_run_and_resumes_existing_tape(
@@ -431,6 +539,29 @@ def test_upgrade_preserves_old_run_and_resumes_existing_tape(
             assert set(c.scalars(select(s.predictions.c.run).distinct())) == {old['run'], new['run']}
     with TestClient(api.create_app()) as client:
         assert client.get('/api/meta').json() == new
+
+
+def test_upgrade_keeps_legacy_labels_separate_from_five_minute_returns() -> None:
+    from alembic.config import Config
+    from sqlalchemy import create_engine
+
+    from alembic import command
+    from prepare import ROOT
+
+    db = create_engine('sqlite://')
+    config = Config(str(ROOT / 'alembic.ini'))
+    config.attributes['engine'] = db
+    command.upgrade(config, '006')
+    with db.begin() as c:
+        c.execute(text("INSERT INTO labels(run,symbol,ts,actual_decision) VALUES ('api','T',0,'BUY')"))
+    command.upgrade(config, 'head')
+    with db.begin() as c:
+        assert c.execute(text('SELECT actual_decision,decision_5m FROM labels')).one() == ('BUY', None)
+        assert c.scalar(text('SELECT count(*) FROM ms_decision_quality')) == 0
+    command.downgrade(config, '006')
+    with db.connect() as c:
+        assert c.scalar(text('SELECT actual_decision FROM labels')) == 'BUY'
+    db.dispose()
 
 
 def test_reconcile_export_by_symbol_and_utc_minute(clock: Clock, tmp_path: Path) -> None:
@@ -548,6 +679,9 @@ def test_replay_uses_live_contract_and_virtual_clock(clock: Clock, monkeypatch: 
             replay = rows(client, meta['versions'][0], answer['symbol'], limit=1)[0]
             assert replay['ts'] == answer['windowEndTimestamp']
             assert replay['event'] == answer['predicted_turn_event']
+            assert replay['decision'] == answer['decision']
+            assert replay['decision_reason'] == answer['decision_reason']
+            assert replay['decision_probability'] == answer['decision_probability']
             from mock_receiver import EXTERNAL
 
             assert EXTERNAL[replay['state']] == answer['predicted_turn_state']

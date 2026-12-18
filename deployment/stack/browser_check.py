@@ -27,7 +27,7 @@ def verify(page: Page, origin: str, folder: Path) -> None:
 
     def summary_rows(*, blind: bool = False) -> None:
         summary = page.locator('.summary')
-        for key in ('state', 'event'):
+        for key in ('state', 'event', 'decision'):
             expect(summary.get_by_test_id(key)).to_be_visible()
             fact = summary.get_by_test_id(key + '-fact')
             if blind:
@@ -80,7 +80,7 @@ def verify(page: Page, origin: str, folder: Path) -> None:
     expect(inspect_current).to_be_visible()
     no_data_tables()
     summary_rows()
-    expect(page.locator('.summary .outcome:not(.captions)')).to_have_count(2)
+    expect(page.locator('.summary .outcome:not(.captions)')).to_have_count(3)
     capture('market')
     forecast_info()
     expect(page.get_by_text('Подтверждение +2м')).to_have_count(0)

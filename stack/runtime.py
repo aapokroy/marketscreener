@@ -75,6 +75,12 @@ class Runtime:
                                     'cut': turn.policy['cut'],
                                     'weight': self.engine.direction.policy['weight'],
                                     'margin': self.engine.direction.margin,
+                                    'decision': self.engine.decision.version
+                                    if head == self.engine.version
+                                    else None,
+                                    'decision_threshold': self.engine.decision.threshold
+                                    if head == self.engine.version
+                                    else None,
                                 },
                             }
                         ],
@@ -150,7 +156,7 @@ class Runtime:
                         idx = indices.pop(j)
                         frames.pop(j)
                         results[idx] = rejected('invalid_features', symbol=items[idx]['symbol'])
-        except (CatBoostError, ValueError, ArithmeticError, RuntimeError) as exc:
+        except (CatBoostError, ValueError, ArithmeticError, LookupError, TypeError, RuntimeError) as exc:
             met.log.error('inference_failed', error=type(exc).__name__, windows=len(indices))
             for idx in indices:
                 results[idx] = rejected('model_error', symbol=items[idx]['symbol'])

@@ -1,9 +1,9 @@
 {
-  "release": "MarketScreener-3.1.0",
-  "model_version": "market-1m-v31/c54b7a9b27d8dc98",
+  "release": "MarketScreener-3.2.0",
+  "model_version": "market-1m-v32/d305a18cad554db8",
   "schema": "ohlcv-64x6-1m-v1.3.0",
   "label_version": "1.2.1",
-  "output_contract": "marketscreener-mock-1m-v2",
+  "output_contract": "marketscreener-mock-1m-v3",
   "source": "2dc781c40f51b64fedfb1b9418c3a4cc7fb9a46b54ffb13cec27254eeb743a96",
   "splits_october_utc": {
     "train": [
@@ -78,7 +78,7 @@
     }
   },
   "files": {
-    "configs/holdout.json": "12c9e5a57166a2bfe54ab23968ff48c83d490c0f75bdcb9991cb6cc2e57ee770",
+    "configs/holdout.json": "25e5c41b71a6b2fc68d1bfa1c36e5bc978f5bd7ea1cba0fb5e86c31312c7eeda",
     "experiment/feature-schema.json": "91b7ba2e7f1c5cfb31dc85f9651200c1ec9dc260d0a0f5f26aa44126be9802b3",
     "manifests/feature-schema.json": "b90d866e768069943139568853e6a6ad2d9520f3546c5bf7a684b418bbfcc3fe",
     "manifests/label-definition.json": "f98252a27dd51f89178630d6438fa1df48d88046ccf5d80b070d08d861bbbd7e",
@@ -107,7 +107,36 @@
     "experiment/turn_range/bundle/event.cbm": "dbc8587b4a3c666c8240efe208e13adfc707d642e409027d3dc491e0e5194bc7",
     "experiment/turn_range/front.csv": "b947490cf2c119ef3997a196c3d386e6107872ada43795291c757ff06285d616",
     "stack/turn.py": "c56787f5b691ac131c97bd1ea0155bd35f653d601e4934ebc1ae5b237b71b048",
-    "stack/turn_features.py": "a4a456141bfbbbe4d4708a2d1f9bb22a3a9bad27ab77f27948df20904f7df2e7"
+    "stack/turn_features.py": "a4a456141bfbbbe4d4708a2d1f9bb22a3a9bad27ab77f27948df20904f7df2e7",
+    "stack/decision.py": "3eb404406f0434baa030e983901ec5c4c7ebd3e136a16a9ff32c6f80a94c26da",
+    "configs/decision.json": "8651203bad249d3c702455bcd285130b6039ff1640fa5ec56de19d87764d1760",
+    "stack/engine.py": "2f32e18bf9363f8d3c5c7c3cfafa01ac6bb8ff3f0e462551c4ae7735e01d40da",
+    "alembic/versions/v007.py": "86dc7adbfdcd644d7b5f244f1914f5c8dcbeecfef513a4423e2de2d7e1dc0872"
   },
-  "base_version": "turn-range/2c1abfb3fe76bbd1"
+  "base_version": "turn-range/2c1abfb3fe76bbd1",
+  "decision": {
+    "version": "decision-1m-v1/8651203bad249d3c",
+    "class_order": [
+      "SELL",
+      "NONE",
+      "BUY"
+    ],
+    "wire_abstention": null,
+    "estimator": "configs/decision.json",
+    "threshold": 0.35876813406460684,
+    "input": "frozen Direction and primary Turn alerts on the same snapshot",
+    "base_model": "market-1m-v31/c54b7a9b27d8dc98",
+    "target": "signed change of close at t+5 >= one prior ATR(30), no truth gate on Turn",
+    "available_after_ms_from_open": 360000,
+    "meta_train_days": [
+      17,
+      18,
+      19
+    ],
+    "calibration_days": [
+      20,
+      21
+    ],
+    "retention_on_validation": 0.25
+  }
 }

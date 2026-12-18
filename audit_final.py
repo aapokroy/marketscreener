@@ -24,7 +24,7 @@ from mock_receiver import MockReceiver
 from prepare import OUT, ROOT, save
 from score_period import metrics, predict_chunk, read_archive
 from signals64 import extra
-from stack.engine import _design, Engine
+from stack.engine import Engine, _design
 from stack.frozen import policy
 from workflow import schedule
 
@@ -176,7 +176,7 @@ def production(archive: Path, dest: Path) -> None:
     summary = compact(data)
     base = compact(data.assign(turn=data.balance))
     report = {
-        'version': service.version,
+        'version': service.decision.base,
         'budget': BUDGET,
         'macro_fp_h': macro,
         'summary': summary,

@@ -25,10 +25,12 @@ echarts.use([BarChart, TooltipComponent, GridComponent, CanvasRenderer])
 const tasks = [
   ['event', 'Перелом'],
   ['state', 'Состояние'],
+  ['decision', 'Решение'],
 ] as const
 const scoreLabel = {
   event: 'исходной оценке перелома',
   state: 'P(состояние)',
+  decision: 'P(движение ≥ 1 ATR)',
 }
 function Counts({ rows, task }: { rows: Row[]; task: AnalysisTask }) {
   const ref = useRef<HTMLDivElement>(null)
@@ -69,12 +71,14 @@ function Counts({ rows, task }: { rows: Row[]; task: AnalysisTask }) {
 }
 export default function Errors({
   rows,
+  hasDecision,
   secondaryName,
   others,
   filters,
   setFilters,
 }: {
   rows: Row[]
+  hasDecision: boolean
   secondaryName: string
   others?: Row[]
   filters: ErrorFilters
@@ -113,23 +117,30 @@ export default function Errors({
       task,
     )
   const metrics =
-    task !== 'state'
+    task === 'decision'
       ? [
-          ['Строгий F1', 'f1'],
           ['Precision', 'precision'],
           ['Recall', 'recall'],
-          ['События', 'truths'],
+          ['Сигналы', 'alerts'],
+          ['Верные сигналы', 'hits'],
         ]
-      : [
-          ['macro F1', 'f1'],
-          ['Accuracy', 'accuracy'],
-          ['Совпадения', 'hits'],
-        ]
+      : task === 'event'
+        ? [
+            ['Строгий F1', 'f1'],
+            ['Precision', 'precision'],
+            ['Recall', 'recall'],
+            ['События', 'truths'],
+          ]
+        : [
+            ['macro F1', 'f1'],
+            ['Accuracy', 'accuracy'],
+            ['Совпадения', 'hits'],
+          ]
   return (
     <>
       <section className="panel flex flex-wrap items-center gap-3 p-3">
         <div className="seg analysis-tasks">
-          {tasks.map(([t, label]) => (
+          {tasks.filter(([t]) => t !== 'decision' || hasDecision).map(([t, label]) => (
             <button
               key={t}
               aria-pressed={task === t}
@@ -203,15 +214,21 @@ export default function Errors({
           </button>
         </div>
       </section>
+      {task === 'decision' && (
+        <p className="muted mt-2">
+          Проверяем сдвиг цены закрытия на 1 ATR и более через 5 минут. Отказ от сигнала учитываем как NONE.
+          На гистограмме только окна с прогнозом перелома.
+        </p>
+      )}
       {threshold > 0 && (
         <p className="muted mt-2">
           Метрики рассчитаны на окнах, прошедших фильтр по оценке выбранной версии. Классы остались исходными.
         </p>
       )}
       <div className="stats panel mt-3">
-        {[...metrics, ['С оценкой', 'n']].map(([label, key]) => {
+        {[...metrics, [task === 'decision' ? 'Окон с фактом' : 'С оценкой', 'n']].map(([label, key]) => {
           const format = (m: typeof current) =>
-            ['n', 'truths', 'hits'].includes(key) ? String(m[key as 'n']) : percent(m[key as 'f1'])
+            ['n', 'truths', 'hits', 'alerts'].includes(key) ? String(m[key as 'n']) : percent(m[key as 'f1'])
           return (
             <div key={key}>
               {label}
@@ -255,7 +272,7 @@ export default function Errors({
         </section>
         <section className="panel">
           <div className="line">
-            <h2>{'Окон по ' + scoreLabel[task]}</h2>
+            <h2>{task === 'decision' ? 'Вероятность движения в сторону перелома' : 'Окон по ' + scoreLabel[task]}</h2>
             <span className="up right">Совпали</span>
             <span className="down">Ошибки</span>
           </div>

@@ -147,7 +147,8 @@ function App() {
   const main = useQuery(series(version, true))
   const primaryName = ver === 0 ? '5 FP/час' : 'Баланс'
   const secondaryName = ver === 0 ? 'Баланс' : '5 FP/час'
-  const comparing = compare && !!second
+  const decisionAnalysis = page === 'errors' && filters.task === 'decision'
+  const comparing = compare && !!second && !decisionAnalysis
   const alt = useQuery(series(second, comparing))
   const rows = main.data?.rows ?? empty
   const others = comparing ? alt.data?.rows : undefined
@@ -325,7 +326,12 @@ function App() {
           </div>
           <div className="setting">
             <span>Модель</span>
-            <Pick title={version || 'Версия модели'} value={ver} onChange={(e) => setVer(+e.target.value)}>
+            <Pick title={version || 'Версия модели'} value={ver} onChange={(e) => {
+              setVer(+e.target.value)
+              if (+e.target.value !== 0 && filters.task === 'decision') {
+                setFilters(updateFilters(filters, { task: 'event' }))
+              }
+            }}>
               {versions.map((v, i) => (
                 <option key={v} value={i}>
                   {versionTitle(v, i)}
@@ -335,11 +341,9 @@ function App() {
           </div>
           <Button
             size="sm"
-            title={
-                'Сравнить версии моделей на тех же минутах'
-            }
+            title={decisionAnalysis ? 'Решение доступно только для 5 FP/час' : 'Сравнить версии моделей на тех же минутах'}
             variant={comparing ? 'secondary' : 'outline'}
-            disabled={!second}
+            disabled={!second || decisionAnalysis}
             aria-pressed={comparing}
             onClick={() => {
               if (compare && filters.mismatch) setFilters(updateFilters(filters, { mismatch: false }))
@@ -526,7 +530,14 @@ function App() {
                     {alt.error ? 'Сравнение версий недоступно.' : 'Загрузка второй версии…'}
                   </div>
                 ) : (
-                  <Errors secondaryName={secondaryName} rows={rows} others={others} filters={filters} setFilters={setFilters} />
+                  <Errors
+                    hasDecision={ver === 0}
+                    secondaryName={secondaryName}
+                    rows={rows}
+                    others={others}
+                    filters={filters}
+                    setFilters={setFilters}
+                  />
                 )}
               </Suspense>
             </Tabs.Content>
@@ -569,9 +580,16 @@ function App() {
             показывают прогноз основной модели, квадраты — второй модели, чёрные точки — строгую разметку. Маркер под свечой означает TURN_UP, над свечой — TURN_DOWN. Слои переключаются в легенде.
           </p>
           <p>
-            На графике балл каждой модели разделён на её порог. От единицы модель выдаёт сигнал. Исходные баллы доступны в «Оценках и порогах». Фильтры анализа ошибок используют общую вспомогательную трёхклассовую оценку. Вероятность состояния относится к выбранному
+            На графике балл каждой модели разделён на её порог. От единицы модель выдаёт сигнал. Исходные баллы доступны в «Оценках и порогах». Фильтр ошибок перелома использует общую вспомогательную трёхклассовую оценку. Вероятность состояния относится к выбранному
             классу. Прогнозы используют пороги и могут отличаться от наиболее вероятного класса. Метка
             подтверждается после следующих пяти закрытий.
+          </p>
+          <p>
+            «Решение» доступно в профиле «5 FP/час». При достаточной вероятности движения TURN_UP
+            даёт BUY, а TURN_DOWN — SELL. NONE в прогнозе означает отказ от сигнала, прочерк — нет данных.
+            Факт зависит только от изменения цены закрытия за следующие 5 минут. Рост минимум на 1 ATR(30)
+            даёт BUY, снижение минимум на 1 ATR(30) — SELL, иначе NONE. ATR берём за 30 минут до выбранной
+            свечи. Доходность сделок не рассчитываем.
           </p>
           <p>
             В демо скорость 1× означает одну свечу в секунду. Инспектор удерживает выбранную минуту, пока

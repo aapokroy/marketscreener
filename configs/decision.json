@@ -1,0 +1,29 @@
+{
+  "base_model": "market-1m-v31/c54b7a9b27d8dc98",
+  "features": [
+    "turn_score",
+    "event_along",
+    "state_along",
+    "state_against"
+  ],
+  "coef": [
+    0.09098298202196071,
+    4.215360210328707,
+    1.817352373698667,
+    0.33682027382845536
+  ],
+  "intercept": -1.9170899200049802,
+  "threshold": 0.35876813406460684,
+  "turn_fp_per_hour": 5.0,
+  "horizon_minutes": 5,
+  "atr_period": 30,
+  "fraction_on_validation": 0.25,
+  "train_october": [
+    17,
+    19
+  ],
+  "calibration_october": [
+    20,
+    21
+  ]
+}

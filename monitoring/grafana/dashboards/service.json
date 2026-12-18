@@ -8,7 +8,7 @@
     "MarketScreener"
   ],
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "refresh": "10s",
   "time": {
     "from": "now-30m",
@@ -914,10 +914,79 @@
       }
     },
     {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Сигналы Decision",
+      "description": "Только опубликованные BUY и SELL основной версии.",
+      "gridPos": {
+        "x": 16,
+        "y": 28,
+        "w": 8,
+        "h": 7
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "ms-prometheus"
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ms-prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (label) (rate(ms_predictions_total{task=\"decision\"}[2m]))",
+          "legendFormat": "{{label}}",
+          "range": true,
+          "instant": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ops",
+          "decimals": 2,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "drawStyle": "line",
+            "showPoints": "never",
+            "spanNulls": false,
+            "axisPlacement": "auto",
+            "lineInterpolation": "linear"
+          },
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
       "id": 15,
       "type": "timeseries",
       "title": "Причины пропусков · в секунду",
-      "description": "Пропуски Turn при нулевом ATR.",
+      "description": "Нулевой ATR для Turn и причины отсутствия сигнала Decision.",
       "gridPos": {
         "x": 0,
         "y": 35,
@@ -937,6 +1006,17 @@
           "refId": "C",
           "expr": "sum(rate(ms_prediction_skips_total{job=\"api\",task=\"event\",reason=\"zero_atr\"}[2m]))",
           "legendFormat": "Turn · ATR = 0",
+          "range": true,
+          "instant": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "ms-prometheus"
+          },
+          "refId": "D",
+          "expr": "sum by (reason) (rate(ms_prediction_skips_total{job=\"api\",task=\"decision\"}[2m]))",
+          "legendFormat": "Decision · {{reason}}",
           "range": true,
           "instant": false
         }

@@ -79,10 +79,14 @@ delivery.labels('mock_accepted')
 for _task, _classes in (
     ('event', ('TURN_UP', 'TURN_DOWN', 'NO_TURN')),
     ('state', ('SELL_HOLD', 'NEUTRAL', 'BUY_HOLD')),
+    ('decision', ('BUY', 'SELL')),
 ):
     for _label in _classes:
         predictions.labels(_task, _label)
-for _task, _reasons in (('event', ('zero_atr',)),):
+for _task, _reasons in (
+    ('event', ('zero_atr',)),
+    ('decision', ('no_turn', 'below_threshold', 'zero_atr', 'expired')),
+):
     for _reason in _reasons:
         prediction_skips.labels(_task, _reason)
 requests.labels('/predict', 'POST', '200')

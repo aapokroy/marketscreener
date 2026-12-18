@@ -53,12 +53,19 @@ class EngineTest(unittest.TestCase):
                 'event_model_version',
                 'state_model_version',
                 'feature_schema_version',
+                'decision',
+                'decision_probability',
+                'decision_threshold',
+                'decision_model_version',
+                'decision_reason',
             },
         )
         expected_version = self.engine.baseline_version if baseline else self.engine.version
         self.assertEqual(actual['model_version'], expected_version)
         self.assertEqual(actual['turn_score'], turn['score'])
         self.assertEqual(actual['target_fp_hour'], 5.0)
+        for field, expected in self.engine.decision.predict(actual).items():
+            self.assertEqual(actual[field], expected)
         self.assertEqual(actual['turn_threshold'], self.engine.turn.policy['cut'])
         self.assertEqual(actual['state_model_version'], state['modelVersion'])
         self.assertEqual(actual['event_model_version'], turn['modelVersion'])
@@ -112,6 +119,11 @@ class EngineTest(unittest.TestCase):
             self.assertEqual(actual['predicted_turn_state'], STATES[direct.predict(w)['prediction'] + 1])
             self.assertEqual(actual, self.engine.predict([w], baseline=True)[0])
             self.assertIsNone(actual['target_fp_hour'])
+            self.assertIsNone(actual['decision'])
+            self.assertIsNone(actual['decision_model_version'])
+            self.assertIsNone(actual['decision_probability'])
+            self.assertIsNone(actual['decision_threshold'])
+            self.assertEqual(actual['decision_reason'], 'not_applicable')
         for baseline in (False, True):
             reference = self.engine.predict(blocks, baseline=baseline)
             swapped = [w.assign(rd_value=-9999.0) for w in blocks[::-1]]
@@ -128,6 +140,8 @@ class EngineTest(unittest.TestCase):
             self.assertIsNone(result[1]['predicted_turn_event'])
             self.assertEqual(result[1]['event_reason'], 'zero_atr')
             self.assertIsNone(result[1]['event_probabilities'])
+            self.assertIsNone(result[1]['decision'])
+            self.assertEqual(result[1]['decision_reason'], 'not_applicable' if baseline else 'zero_atr')
             self.assertEqual(
                 list(result[1]['state_probabilities'].values()),
                 self.engine.direction.predict(zero)['probabilities'],

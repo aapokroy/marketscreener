@@ -4,12 +4,16 @@ import {
   activeSymbol,
   aggregate,
   asRow,
+  color,
   comparable,
   defaultFilters,
+  diagnosed,
   draftKey,
   parseEnd,
   percent,
   performance,
+  predicted,
+  prob,
   selectionAt,
   seriesEnd,
   snapshotRows,
@@ -75,6 +79,61 @@ test('labels on a midnight boundary use UTC regardless of browser time zone', ()
   const midnight = Date.parse('2026-10-12T00:00:00Z')
   assert.equal(time(midnight - 60000), '23:59')
   assert.equal(time(midnight), '00:00')
+})
+
+test('decision counts explicit abstentions and scores the signed price move independently of Turn', () => {
+  const buy: Row = {
+    ...bar(0),
+    event: 'TURN_UP',
+    actual_event: 'NO_TURN',
+    decision: 'BUY',
+    decision_probability: 0.6,
+    decision_threshold: 0.5,
+    decision_reason: 'signal',
+    actual_decision: 'BUY',
+  }
+  const sell: Row = { ...buy, event: 'TURN_DOWN', decision: 'SELL' }
+  const skipped: Row = { ...bar(2), decision_reason: 'no_turn', actual_decision: 'SELL' }
+  const rejected: Row = {
+    ...buy,
+    decision: null,
+    decision_probability: 0.3,
+    decision_reason: 'below_threshold',
+    actual_decision: 'NONE',
+  }
+  const rows: Row[] = [buy, sell, skipped, rejected, { ...sell, actual_decision: 'SELL' }]
+  const stats = performance(rows, 'decision')
+  assert.deepEqual(stats.matrix, [
+    [1, 1, 0],
+    [0, 1, 0],
+    [1, 0, 1],
+  ])
+  assert.equal(stats.n, 5)
+  assert.equal(stats.alerts, 3)
+  assert.equal(stats.hits, 2)
+  assert.equal(stats.precision, 2 / 3)
+  assert.equal(stats.recall, 2 / 4)
+  assert.equal(prob(skipped, 'decision'), null)
+  assert.equal(prob(rejected, 'decision'), 0.3)
+  assert.equal(predicted(skipped, 'decision'), 'NONE')
+  assert.equal(predicted(rejected, 'decision'), 'NONE')
+  assert.equal(color('SELL'), 'down')
+  assert.equal(color('BUY'), 'up')
+  assert.equal(color('NONE'), 'neutral')
+})
+
+test('missing or inapplicable decision data never become NONE, even if the other side is known', () => {
+  const rows: Row[] = [
+    { ...bar(0), decision_reason: 'no_turn', actual_decision: null },
+    { ...bar(1), decision_reason: 'not_applicable', actual_decision: 'SELL' },
+    { ...bar(2), decision_reason: 'expired', actual_decision: 'NONE' },
+    { ...bar(3), decision_reason: 'zero_atr', actual_decision: 'NONE' },
+    { ...bar(4), decision_reason: null, actual_decision: 'BUY' },
+  ]
+  assert.ok(rows.every((r) => !diagnosed(r, 'decision')))
+  assert.ok(rows.slice(1).every((r) => predicted(r, 'decision') === null))
+  assert.equal(performance(rows, 'decision').n, 0)
+  assert.equal(performance(rows, 'event').n, rows.length)
 })
 
 test('a UTC end minute is inclusive and never ahead of the replay cursor', () => {
@@ -205,7 +264,7 @@ test('switching tasks clears score and version filters while preserving shared s
     vol: 'high',
     liquid: 'low',
   })
-  for (const task of ['state'] as const) {
+  for (const task of ['state', 'decision'] as const) {
     assert.deepEqual(updateFilters(event, { task }), { ...defaultFilters, task, vol: 'high', liquid: 'low' })
   }
   assert.deepEqual(updateFilters(event, { task: 'event' }), event)

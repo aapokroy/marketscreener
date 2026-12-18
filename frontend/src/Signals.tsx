@@ -1,11 +1,19 @@
 import { ChevronDown } from 'lucide-react'
 import {
-  balanceCut, fiveCut, percent,
+  balanceCut, fiveCut, percent, predicted,
   type Row,
   type Detail,
 } from './domain'
 import { Probabilities, Tag } from './shared'
 
+const decisionExplanation = {
+  signal: 'Вероятность движения в сторону перелома достигла порога.',
+  below_threshold: 'Вероятность движения в сторону перелома ниже порога.',
+  no_turn: 'Модель не предсказала перелом, поэтому сигнала нет.',
+  zero_atr: 'При нулевом ATR решение недоступно.',
+  expired: 'Срок действия прогноза истёк.',
+  not_applicable: 'Для «Баланса» решение недоступно.',
+}
 
 export function Signals({
   row,
@@ -23,9 +31,11 @@ export function Signals({
   const original = version.startsWith('local-balance')
   const mainName = original ? 'Баланс' : '5 FP/час'
   const otherName = original ? '5 FP/час' : 'Баланс'
+  const decision = predicted(row, 'decision')
   const results = [
     { key: 'state', label: 'Состояние', value: row.state, fact: row.actual_state },
     { key: 'event', label: 'Перелом', value: row.event, fact: row.actual_event },
+    ...(original ? [] : [{ key: 'decision', label: 'Решение', value: decision, fact: row.actual_decision }]),
   ]
   return (
     <>
@@ -39,6 +49,7 @@ export function Signals({
           <div className="outcome" key={key} data-testid={key}>
             <span>
               {label}
+              {key === 'decision' && <small>на 5 мин</small>}
             </span>
             <span>
               <Tag value={value} />
@@ -90,12 +101,33 @@ export function Signals({
                 <Tag value={other[task]} />
               </div>
             )}
+            <p className="muted">
+              {task === 'state'
+                ? 'Учитываем четыре последние оценки и поправку на FLAT.'
+                : 'Вероятности даёт общая вспомогательная модель. На графике балл разделён на порог. Сигнал появляется от единицы.'}
+            </p>
           </section>
         ))}
-        <p className="muted">
-          Проценты перелома даёт общая вспомогательная модель. На графике каждый балл разделён на свой порог. Сигнал появляется от единицы. Для состояния учитываем четыре
-          последние оценки и поправку на FLAT.
-        </p>
+        {!original && (
+          <section className="breakdown">
+            <div className="heading" title={row.decision_model_version ?? undefined}>
+              <span>Решение · 5 мин</span>
+              <Tag value={decision} />
+            </div>
+            {row.decision_probability != null && (
+              <p>
+                Вероятность {percent(row.decision_probability, 4)} · порог {percent(row.decision_threshold, 4)}
+              </p>
+            )}
+            <p className="muted">
+              {row.decision_reason ? decisionExplanation[row.decision_reason] : 'Нет прогноза.'}
+            </p>
+            <p className="muted">
+              Сравниваем закрытия сейчас и через 5 минут. Рост от 1 ATR(30) даёт BUY,
+              снижение от 1 ATR(30) — SELL, иначе NONE.
+            </p>
+          </section>
+        )}
       </details>
     </>
   )

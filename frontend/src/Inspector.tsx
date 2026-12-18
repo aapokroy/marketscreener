@@ -215,6 +215,9 @@ export default function Inspector(props: Props) {
                       ['Получение', d.received_at],
                       ['Ответ', d.created_at],
                       ...(blind ? [] : [['Разметка t', d.label_available_at]]),
+                      ...(!blind && d.decision_reason && d.decision_reason !== 'not_applicable'
+                        ? [['Факт решения', d.decision_available_at]]
+                        : []),
                     ] as [string, number | null][]
                   ).map(([k, v]) => (
                     <div key={k} title={displayTime(v)}>

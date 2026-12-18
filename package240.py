@@ -21,6 +21,7 @@ FILES = [
     'alembic.ini',
     'label-definition.json',
     'configs/walk.json',
+    'configs/decision.json',
     'configs/holdout.json',
     'frontend/package.json',
     'frontend/package-lock.json',
@@ -55,6 +56,7 @@ MODULES = [
     'check_period',
     'continuous_data',
     'ds64',
+    'decision_study',
     'evaluate',
     'evaluate_continuous',
     'features',
@@ -138,6 +140,7 @@ def build() -> None:
     models = weights | {p for p in paths if p.parts[0] == 'manifests'} | {
         Path('experiment/turn_range/bundle/family.json'),
         Path('experiment/turn_range/front.csv'),
+        Path('configs/decision.json'),
     }
     for path in sorted(paths):
         src = ROOT / path
