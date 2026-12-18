@@ -16,7 +16,7 @@ validate:
 	$(UV) python -m pytest -q tests/test_parity.py tests/test_engine.py
 
 test:
-	$(UV) python -m pytest -q tests check_mock.py
+	$(UV) python -m pytest -q tests check_mock.py check_period.py loadtest/check_windows.py
 
 higher:
 	$(UV) python higher.py "$(DATASET)"

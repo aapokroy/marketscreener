@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from catboost import CatBoostClassifier
 
-from prepare import ART, CACHE, OUT, SPLITS, save
+from prepare import ART, CACHE, OUT, SPLITS, save, split_days
 from train import NAMES, THREADS
 
 STUDY = OUT / 'followup'
@@ -61,7 +61,7 @@ def market_snapshot(z: ZipFile, day: int, lag: int = 0) -> pd.DataFrame:
 
 def context(archive: Path) -> None:
     with ZipFile(archive) as z:
-        for day in sum(SPLITS.values(), []):
+        for day in split_days():
             x = market_snapshot(z, day)
             x.to_pickle(WORK / f'context_{day}.pkl')
     print('Peer data ready')
@@ -114,7 +114,7 @@ def probabilities(fold: str, task: str, peers: bool) -> None:
     model.load_model(str(model_path(fold, task, peers)))
     for split in ('validation', 'test'):
         for day in FOLDS[fold][split]:
-            frame, x = matrix(day, task, peers)
+            _, x = matrix(day, task, peers)
             assert list(x) == model.feature_names_
             pred = model.predict_proba(x, thread_count=THREADS)
             np.save(WORK / f'{fold}_{task}_{int(peers)}_{day}.npy', pred)

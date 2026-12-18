@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import sys
-from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -18,9 +17,8 @@ from features import features
 from followup import event_metrics
 from labels_v1 import DAY_MS, _previous_atr
 from market_study import FOLDS
-from mock_receiver import MockReceiver
 from prepare import OUT, save
-from score_period import metrics, predict_chunk, read_archive
+from score_period import metrics, predict_models, read_archive, symbol_batches
 from signals64 import extra
 from stack.engine import Engine, _design
 from stack.frozen import policy
@@ -29,7 +27,7 @@ from workflow import schedule
 Record = dict[str, Any]
 
 
-def feature_parity(raw: pd.DataFrame, model: MockReceiver) -> Record:
+def feature_parity(raw: pd.DataFrame, direction: DSModel, turn: DSModel) -> Record:
     sample = raw.groupby('symbol', sort=False).head(250).reset_index(drop=True)
     times = sample.timestamp.to_numpy()
     names = sample.symbol.to_numpy()
@@ -37,7 +35,7 @@ def feature_parity(raw: pd.DataFrame, model: MockReceiver) -> Record:
     idx = np.flatnonzero(ok) + 66
     idx = np.unique(np.r_[pd.Series(idx).groupby(names[idx]).first().to_numpy(), idx[::97]])
     windows = [sample.iloc[i - 63 : i + 1] for i in idx]
-    online = _design(windows, model.direction, model.turn)
+    online = _design(windows, direction, turn)
     state = pd.concat([features(sample).astype('float32'), past_moments(sample)], axis=1)
     event = pd.concat([state.iloc[idx], extra(sample, use_rd=False).iloc[idx]], axis=1)
     event['ts'] = times[idx]
@@ -55,9 +53,9 @@ def feature_parity(raw: pd.DataFrame, model: MockReceiver) -> Record:
     }
 
 
-def chunk(raw: pd.DataFrame, model: MockReceiver) -> pd.DataFrame:
+def chunk(raw: pd.DataFrame, direction: DSModel, turn: DSModel) -> pd.DataFrame:
     b = raw.reset_index(drop=True)
-    df = predict_chunk(b, model)
+    df = predict_models(b, direction, turn)
     idx = pd.MultiIndex.from_frame(b[['symbol', 'timestamp']]).get_indexer(
         pd.MultiIndex.from_frame(df[['symbol', 'ts']])
     )
@@ -123,18 +121,14 @@ def first_signals(data: pd.DataFrame) -> Record:
 def audit(archive: Path, name: str, dest: Path) -> None:
     days = FOLDS[name]['test']
     print('evaluating', name, days, flush=True)
-    with closing(MockReceiver(legacy=True)) as model:
-        model.turn = DSModel('turn', fold=name, aligned=True)
-        model.direction = DSModel('direction', fold=name)
-        record = policy(name, model.turn, model.direction)
-        spec = record['policy']
-        model.turn.policy['cut'] = spec['turn_cut']
-        raw = read_archive(archive, midnight(days[0]), midnight(days[-1]) + DAY_MS)
-        parity = feature_parity(raw, model)
-        groups = raw.groupby('symbol').size().cumsum() // 80000
-        data = pd.concat(
-            [chunk(g, model) for _, g in raw.groupby(raw.symbol.map(groups))], ignore_index=True
-        )
+    direction = DSModel('direction', fold=name)
+    turn = DSModel('turn', fold=name, aligned=True)
+    record = policy(name, turn, direction)
+    spec = record['policy']
+    turn.policy['cut'] = spec['turn_cut']
+    raw = read_archive(archive, midnight(days[0]), midnight(days[-1]) + DAY_MS)
+    parity = feature_parity(raw, direction, turn)
+    data = pd.concat([chunk(g, direction, turn) for g in symbol_batches(raw, 80_000)], ignore_index=True)
     result = metrics(data)
     summary = pd.DataFrame({s: compact(g) for s, g in data.groupby('symbol')}).T
     summary.to_csv(dest / f'{name}_instruments.csv', index_label='symbol')
@@ -160,16 +154,17 @@ def production(archive: Path, dest: Path) -> None:
     service = Engine()
     days = FOLDS['late']['test']
     raw = read_archive(archive, midnight(days[0]), midnight(days[-1]) + DAY_MS)
-    groups = raw.groupby('symbol').size().cumsum() // 60000
-    with closing(MockReceiver(legacy=True)) as model:
-        data = pd.concat(
-            [predict_chunk(g, model, service.family) for _, g in raw.groupby(raw.symbol.map(groups))],
-            ignore_index=True,
-        )
-    z = data[data.ty != 9].copy()
-    valid = z.groupby('symbol').size()
-    fp = (z.turn.ne(0) & z.turn.ne(z.ty)).groupby(z.symbol).sum()
-    macro = float((60 * fp / valid).mean())
+    data = pd.concat(
+        [predict_models(g, service.direction, service.family) for g in symbol_batches(raw, 60_000)],
+        ignore_index=True,
+    )
+    z = data.loc[data.ty.ne(9)]
+    z = z.assign(fp=z.turn.ne(0) & z.turn.ne(z.ty), hit=z.turn.ne(0) & z.turn.eq(z.ty), events=z.ty.ne(0))
+    tab = z.groupby('symbol').agg(
+        n=('ts', 'size'), fp=('fp', 'sum'), hits=('hit', 'sum'), events=('events', 'sum')
+    )
+    tab['fp_h'] = 60 * tab.fp / tab.n
+    macro = float(tab.fp_h.mean())
     print('macro FP/h', macro, flush=True)
     summary = compact(data)
     base = compact(data.assign(turn=data.balance))
@@ -184,11 +179,6 @@ def production(archive: Path, dest: Path) -> None:
     }
     save(dest / 'turn5.json', report)
     print(summary, base, report['first_signals'], flush=True)
-    z = z.assign(fp=z.turn.ne(0) & z.turn.ne(z.ty), hit=z.turn.ne(0) & z.turn.eq(z.ty), events=z.ty.ne(0))
-    tab = z.groupby('symbol').agg(
-        n=('ts', 'size'), fp=('fp', 'sum'), hits=('hit', 'sum'), events=('events', 'sum')
-    )
-    tab['fp_h'] = 60 * tab.fp / tab.n
     tab.to_csv(dest / 'turn5_instruments.csv')
 
 

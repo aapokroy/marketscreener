@@ -101,7 +101,7 @@ class Runtime:
                 else:
                     c.execute(s.replay.update().values(playing=False, updated=utc_ms()))
 
-    def _infer(self, windows: list[pd.DataFrame]) -> tuple[list[Record | None], list[Record | None]]:
+    def _infer(self, windows: list[pd.DataFrame]) -> tuple[list[Record], list[Record]]:
         with self.lock, met.inference.time(), np.errstate(over='ignore', invalid='ignore'):
             return self.engine.pair(windows)
 

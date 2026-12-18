@@ -155,8 +155,8 @@ def persist(
     c: Connection,
     run: str,
     windows: list[pd.DataFrame],
-    primary: list[Record | None],
-    baseline: list[Record | None],
+    primary: list[Record],
+    baseline: list[Record],
     generated: list[int],
     received: list[int],
 ) -> list[Record]:
@@ -176,8 +176,8 @@ def persist(
     updates: dict[tuple[str, int], Record] = {}
     intermediate: list[Record] = []
     snapshots, outputs, preds, attempts = [], [], [], []
-    for i, ((sym, ts), data, main, alt, gen, recv) in enumerate(
-        zip(keys, windows, primary, baseline, generated, received, strict=True)
+    for (sym, ts), data, main, alt, gen, recv in zip(
+        keys, windows, primary, baseline, generated, received, strict=True
     ):
         created = utc_ms() if run == 'api' else recv
         if created < recv:
@@ -203,9 +203,6 @@ def persist(
                 'generated_at': gen,
                 'received_at': recv,
             }
-        if main is None:
-            outputs.append(rejected('zero_atr', skip=True, symbol=sym))
-            continue
         if (sym, ts, main['model_version']) in existing:
             outputs.append(rejected('duplicate', skip=True, symbol=sym))
             continue
@@ -222,8 +219,6 @@ def persist(
             )
         )
         for p in (main, alt):
-            if p is None:
-                continue
             version = p['model_version']
             if (sym, ts, version) in existing:
                 continue

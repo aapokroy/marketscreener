@@ -9,13 +9,21 @@ from zipfile import ZipFile
 
 import numpy as np
 import pandas as pd
+from numpy.typing import NDArray
 
-from prepare import CACHE, OUT, SPLITS, save
+from prepare import CACHE, OUT, save, split_days, window_support
 from window64 import COLUMNS
 
 WORK = CACHE / 'signals64'
 DEST = OUT / 'signals64'
-DAYS = sum(SPLITS.values(), [])
+DAYS = split_days()
+
+
+def correlation(x: NDArray[np.float64], y: NDArray[np.float64]) -> float | None:
+    """A constant sign has no defined correlation. Store JSON null in that case."""
+    if not x.size or np.ptp(x) == 0 or np.ptp(y) == 0:
+        return None
+    return float(np.corrcoef(x, y)[0, 1])
 
 
 def audit(archive: Path) -> None:
@@ -36,9 +44,8 @@ def audit(archive: Path) -> None:
                 parts.append(f[fields])
             raw = pd.concat(parts, ignore_index=True)
             assert np.isfinite(raw[COLUMNS].to_numpy(float)).all()
-            start = raw.symbol.ne(raw.symbol.shift()) | raw.timestamp.diff().ne(60_000)
-            offset = np.arange(len(raw)) - np.maximum.accumulate(np.where(start, np.arange(len(raw)), 0))
-            valid = (offset >= 63) & (start.cumsum().shift(-5) == start.cumsum()).to_numpy()
+            history, future = window_support(raw)
+            valid = history & future
             df = pd.read_pickle(CACHE / f'{day}.pkl')
             for a, b in [('ts', 'timestamp'), ('symbol', 'symbol'), ('close', 'close')]:
                 np.testing.assert_array_equal(df[a].to_numpy(), raw[b].to_numpy()[valid])
@@ -48,19 +55,18 @@ def audit(archive: Path) -> None:
             dr = np.diff(rd, prepend=np.nan)
             ret = np.sign(np.diff(raw.close.to_numpy(), prepend=np.nan))
             idx = np.flatnonzero(valid)
-            corr = {str(k): float(np.corrcoef(np.sign(dr[idx]), ret[idx + k])[0, 1]) for k in range(-5, 6)}
-            summary[str(day)] = dict(
-                n=len(raw),
-                anchors=len(idx),
-                zero_volume=int((raw.volume == 0).sum()),
-                zero_rd=int((rd == 0).sum()),
-                rd_quantiles=np.quantile(rd, [0, 0.01, 0.5, 0.99, 1]).tolist(),
-                corr=corr,
-                unchanged=int((dr[idx] == 0).sum()),
-            )
-            print(
-                day, np.round(summary[str(day)]['rd_quantiles'], 4), np.round(list(corr.values())[4:7], 4)
-            )
+            signs = np.sign(dr[idx])
+            corr = {str(k): correlation(signs, ret[idx + k]) for k in range(-5, 6)}
+            summary[str(day)] = {
+                'n': len(raw),
+                'anchors': len(idx),
+                'zero_volume': int((raw.volume == 0).sum()),
+                'zero_rd': int((rd == 0).sum()),
+                'rd_quantiles': np.quantile(rd, [0, 0.01, 0.5, 0.99, 1]).tolist(),
+                'corr': corr,
+                'unchanged': int((signs == 0).sum()),
+            }
+            print(day, 'anchors', len(idx), 'correlation at lag 0', corr['0'])
     save(DEST / 'rd_audit.json', summary)
 
 

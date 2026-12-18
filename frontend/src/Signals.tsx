@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import {
-  balanceCut, fiveCut, percent, predicted,
+  percent, predicted, turnProfiles,
   type Row,
   type Detail,
 } from './domain'
@@ -28,21 +28,19 @@ export function Signals({
   other?: Row
   blind?: boolean
 }) {
-  const original = version.startsWith('local-balance')
-  const mainName = original ? 'Баланс' : '5 FP/час'
-  const otherName = original ? '5 FP/час' : 'Баланс'
+  const [primary, secondary] = turnProfiles(version)
   const decision = predicted(row, 'decision')
   const results = [
     { key: 'state', label: 'Состояние', value: row.state, fact: row.actual_state },
     { key: 'event', label: 'Перелом', value: row.event, fact: row.actual_event },
-    ...(original ? [] : [{ key: 'decision', label: 'Решение', value: decision, fact: row.actual_decision }]),
+    ...(primary.hasDecision ? [{ key: 'decision', label: 'Решение', value: decision, fact: row.actual_decision }] : []),
   ]
   return (
     <>
       <div className={'outcomes' + (blind ? ' blind' : '')}>
         <div className="outcome captions">
           <span />
-          <span>{mainName}</span>
+          <span>{primary.name}</span>
           {!blind && <span>Факт</span>}
         </div>
         {results.map(({ key, label, value, fact }) => (
@@ -63,7 +61,7 @@ export function Signals({
         ))}
         {other && (
           <div className="kv compare-outputs">
-            <span>{otherName}</span>
+            <span>{secondary.name}</span>
             <Tag value={other.state} />
             <Tag value={other.event} />
           </div>
@@ -93,11 +91,11 @@ export function Signals({
               </p>
             )}
             {task === 'event' && row.turn_score != null && (
-              <p className="muted">Балл {row.turn_score.toFixed(6)} · порог {(original ? balanceCut : fiveCut).toFixed(6)}</p>
+              <p className="muted">Балл {row.turn_score.toFixed(6)} · порог {primary.cut.toFixed(6)}</p>
             )}
             {other && (
               <div className="kv">
-                <span>{otherName} · {task === 'event' ? (other.turn_score?.toFixed(6) ?? '—') : percent(other.state_prob)}</span>
+                <span>{secondary.name} · {task === 'event' ? (other.turn_score?.toFixed(6) ?? '—') : percent(other.state_prob)}</span>
                 <Tag value={other[task]} />
               </div>
             )}
@@ -108,7 +106,7 @@ export function Signals({
             </p>
           </section>
         ))}
-        {!original && (
+        {primary.hasDecision && (
           <section className="breakdown">
             <div className="heading" title={row.decision_model_version ?? undefined}>
               <span>Решение · 5 мин</span>

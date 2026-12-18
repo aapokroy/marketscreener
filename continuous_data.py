@@ -8,10 +8,11 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from audit_rd import DAYS, WORK as RAW
-from features import features, lag, rolling, ratio
-from labels_v1 import HISTORY, MINUTE_MS, RADIUS, DAY_MS, label_bars
-from prepare import CACHE, OUT, save
+from audit_rd import DAYS
+from audit_rd import WORK as RAW
+from features import features, lag, ratio, rolling
+from labels_v1 import DAY_MS, HISTORY, MINUTE_MS, RADIUS, label_bars
+from prepare import CACHE, OUT, save, window_support
 from signals64 import extra
 from train import NAMES
 
@@ -69,13 +70,13 @@ def build(day: int) -> dict[str, Any]:
     own = bars.timestamp.between(start, start + DAY_MS - 1).to_numpy()
     ts = bars.timestamp.to_numpy()
     symbol = bars.symbol.to_numpy()
-    edges = np.r_[True, (np.diff(ts) != MINUTE_MS) | (symbol[1:] != symbol[:-1])]
-    index = np.arange(len(ts))
-    age = index - np.maximum.accumulate(np.where(edges, index, 0))
-    ready = own & (age >= HISTORY - 1)
+    history, future = window_support(bars)
+    ready = own & history
     idx = np.flatnonzero(own & labels.direction.notna().to_numpy())
-    assert np.all(ready[idx]) and np.all(age[idx + RADIUS] == age[idx] + RADIUS)
-    assert np.array_equal(labels.label_available_timestamp.iloc[idx].to_numpy(), ts[idx] + FUTURE + MINUTE_MS)
+    assert np.all(ready[idx] & future[idx])
+    assert np.array_equal(
+        labels.label_available_timestamp.iloc[idx].to_numpy(), ts[idx] + FUTURE + MINUTE_MS
+    )
     # All retained rows have full past and future within one run.
     x = pd.concat(
         [

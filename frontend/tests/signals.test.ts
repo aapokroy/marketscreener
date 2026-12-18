@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {
   asRow,
   direction,
-  relativeTime,
   snapshotRows,
+  turnProfiles,
   type Row,
 } from '../src/domain.ts'
 import { probabilityLine } from '../src/probabilityLine.ts'
@@ -27,6 +27,14 @@ test('inspection keeps outputs at t and never shifts them back to the target in 
   const evaluated = snapshotRows({ window, latest: [] }, issue, false)
   assert.equal(evaluated[61].actual_event, null)
   assert.equal(evaluated[63].actual_event, 'NO_TURN')
+})
+
+test('switching Turn versions swaps the thresholds and keeps Decision on the 5 FP/h model', () => {
+  const [five, balance] = turnProfiles('market-1m-v32/example')
+  assert.deepEqual(turnProfiles('local-balance/example'), [balance, five])
+  assert.equal(five.hasDecision, true)
+  assert.equal(balance.hasDecision, false)
+  assert.notEqual(five.cut, balance.cut)
 })
 
 test('chart markers show both directions, skipping neutral values', () => {

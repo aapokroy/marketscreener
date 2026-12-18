@@ -41,6 +41,7 @@ import {
   displayTime,
   selectionAt,
   seriesEnd,
+  turnProfiles,
   updateDraft,
   updateFilters,
   utcInput,
@@ -145,8 +146,7 @@ function App() {
     })
   }
   const main = useQuery(series(version, true))
-  const primaryName = ver === 0 ? '5 FP/час' : 'Баланс'
-  const secondaryName = ver === 0 ? 'Баланс' : '5 FP/час'
+  const [primary, secondary] = turnProfiles(version)
   const decisionAnalysis = page === 'errors' && filters.task === 'decision'
   const comparing = compare && !!second && !decisionAnalysis
   const alt = useQuery(series(second, comparing))
@@ -265,8 +265,8 @@ function App() {
             </div>
           )}
           <div className="settings-status">
-            <span>{primaryName}</span>
-            {comparing && <span>с {secondaryName}</span>}
+            <span>{primary.name}</span>
+            {comparing && <span>с {secondary.name}</span>}
             <span className={end ? 'fixed-end' : undefined}>
               {count / 60} ч{end && ' · до ' + end.replace('T', ' ') + ' UTC'}
             </span>
@@ -327,8 +327,9 @@ function App() {
           <div className="setting">
             <span>Модель</span>
             <Pick title={version || 'Версия модели'} value={ver} onChange={(e) => {
-              setVer(+e.target.value)
-              if (+e.target.value !== 0 && filters.task === 'decision') {
+              const next = Number(e.target.value)
+              setVer(next)
+              if (filters.task === 'decision' && !turnProfiles(versions[next])[0].hasDecision) {
                 setFilters(updateFilters(filters, { task: 'event' }))
               }
             }}>
@@ -460,7 +461,8 @@ function App() {
                       rows={view}
                       selected={chosen.ts}
                       pick={setAt}
-                      compare={others} primaryName={primaryName} secondaryName={secondaryName}
+                      compare={others}
+                      version={version}
                       overlay={tf === 1}
                     />
                   ) : (
@@ -531,8 +533,8 @@ function App() {
                   </div>
                 ) : (
                   <Errors
-                    hasDecision={ver === 0}
-                    secondaryName={secondaryName}
+                    hasDecision={primary.hasDecision}
+                    secondaryName={secondary.name}
                     rows={rows}
                     others={others}
                     filters={filters}

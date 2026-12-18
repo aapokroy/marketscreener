@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import json
 from dataclasses import dataclass
-from hashlib import sha256
 from typing import Any
 
 import numpy as np
@@ -17,7 +15,7 @@ from continuous_data import past_moments
 from ds64 import DSModel
 from features import _computed
 from labels_v1 import ATR_PERIOD, HISTORY, MINUTE_MS
-from mock_receiver import EVENTS, FEATURE_SCHEMA_VERSION, STATES
+from mock_receiver import EVENTS, FEATURE_SCHEMA_VERSION, STATES, model_version
 from signals64 import extra
 from stability_continuous import decide
 from stack.decision import Decision
@@ -31,7 +29,6 @@ class EventHead:
     model: CatBoostClassifier
     version: str
     policy: dict[str, float]
-    name: str = 'range'
 
 
 Payload = dict[str, Any]
@@ -50,15 +47,11 @@ class InvalidFeatures(ValueError):
 @dataclass(frozen=True)
 class _Design:
     block: pd.DataFrame
+    end: NDArray[np.int64]
     state: pd.DataFrame
     event: pd.DataFrame
     side: Labels
     usable: NDArray[np.bool_]
-
-
-def _version(turn: DSModel | EventHead, direction: DSModel, schema: str) -> str:
-    versions = [turn.version, direction.version, schema]
-    return 'joint-1m-v1/' + sha256(json.dumps(versions).encode()).hexdigest()[:16]
 
 
 def _design(windows: list[pd.DataFrame], direction: DSModel, turn: DSModel | EventHead) -> _Design:
@@ -98,7 +91,7 @@ def _design(windows: list[pd.DataFrame], direction: DSModel, turn: DSModel | Eve
     true_range = np.maximum(high[:, -ATR_PERIOD - 1 : -1], prev) - np.minimum(
         low[:, -ATR_PERIOD - 1 : -1], prev
     )
-    return _Design(block, state, event, row.side.to_numpy(dtype='int8'), true_range.mean(axis=1) > 0)
+    return _Design(block, end, state, event, row.side.to_numpy(dtype='int8'), true_range.mean(axis=1) > 0)
 
 
 def _shap(
@@ -129,13 +122,10 @@ class Engine:
         }
         self.source_version = version
         self.decision = Decision()
-        self.base_version = (
-            'market-1m-v31/' + _version(self.turn, self.direction, FEATURE_SCHEMA_VERSION).split('/')[-1]
-        )
+        self.base_version = model_version('market-1m-v31', self.turn.version, self.direction.version)
         self.version = self.decision.joint_version(self.base_version)
-        self.baseline_version = (
-            'local-balance/'
-            + _version(self.baseline, self.direction, FEATURE_SCHEMA_VERSION).split('/')[-1]
+        self.baseline_version = model_version(
+            'local-balance', self.baseline.version, self.direction.version
         )
 
     def _states(self, design: _Design) -> tuple[Float, Labels]:
@@ -143,15 +133,16 @@ class Engine:
         p = head.model.predict_proba(design.state, thread_count=1).reshape(-1, 4, 3)
         return p[:, -1], decide(p, head.policy['weight'], head.margin)
 
-    def predict(self, windows: list[pd.DataFrame], *, baseline: bool = False) -> list[Payload | None]:
-        return self.pair(windows)[int(baseline)]
+    def predict(self, windows: list[pd.DataFrame], *, baseline: bool = False) -> list[Payload]:
+        primary, balance = self.pair(windows)
+        return balance if baseline else primary
 
-    def pair(self, windows: list[pd.DataFrame]) -> tuple[list[Payload | None], list[Payload | None]]:
+    def pair(self, windows: list[pd.DataFrame]) -> tuple[list[Payload], list[Payload]]:
         if not windows:
             return [], []
         design = _design(windows, self.direction, self.turn)
         probs, states = self._states(design)
-        frame = self.family.score(design.block, np.arange(63, len(design.block), 64), design.event)
+        frame = self.family.score(design.block, design.end, design.event)
         event = frame.event.to_numpy()
         up = frame.up.to_numpy()
         if not (
@@ -164,12 +155,12 @@ class Engine:
         ):
             raise ValueError('invalid_probabilities')
 
-        def result(baseline: bool) -> list[Payload | None]:
+        def result(baseline: bool) -> list[Payload]:
             turn = self.baseline if baseline else self.turn
             score = frame['balance' if baseline else 'score'].to_numpy()
             cut = turn.policy['cut']
             calls = np.where(score >= cut, design.side, 0)
-            output: list[Payload | None] = []
+            output: list[Payload] = []
             for i, p in enumerate(event.tolist()):
                 event_p = [p * (1 - float(up[i])), 1 - p, p * float(up[i])]
                 row: Payload = {
@@ -225,7 +216,7 @@ class Engine:
         else:
             values.update(design.event.iloc[0].to_dict())
             event_shap, event_base = _shap(turn, design.event)
-            row = self.family.score(design.block, np.array([63]), design.event).iloc[0]
+            row = self.family.score(design.block, design.end, design.event).iloc[0]
             score = float(row.balance if baseline else row.score)
             cut = turn.policy['cut']
             if baseline:

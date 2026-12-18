@@ -11,6 +11,7 @@ import {
   rating,
   snapshotRows,
   time,
+  turnProfiles,
   type Review,
   type Annotation,
   type Selection,
@@ -120,6 +121,7 @@ function matrixValue(before: number, after: number) {
 export default function Inspector(props: Props) {
   const { d, row: r, rows, pick, selection, failure, other } = props
   const { blind, setBlind } = props
+  const [primary] = turnProfiles(selection.version)
   const [task, setTask] = useState<Task>('event')
   const [filter, setFilter] = useState('')
   const before = rows.filter((b) => b.ts < r.ts && b.state).at(-1)
@@ -199,6 +201,7 @@ export default function Inspector(props: Props) {
               <MarketChart
                 key={blind ? 'original' : 'latest'}
                 rows={bars}
+                version={selection.version}
                 selected={r.ts}
                 inspector
                 showActual={!blind}
@@ -294,7 +297,7 @@ export default function Inspector(props: Props) {
           </section>
           <section className="panel attribution">
             <div className="line">
-              <h2 title="Вклад признаков в оценку модели">{parts ? (selection.version.startsWith('local-balance') ? 'Оценка «Баланса»' : 'Балл при 5 FP/час') : 'Вклады SHAP'}</h2>
+              <h2 title="Вклад признаков в оценку модели">{parts ? primary.scoreTitle : 'Вклады SHAP'}</h2>
               <div className="seg right">
                 {(['event', 'state'] as const).map((t) => (
                   <button key={t} className={task === t ? 'active' : ''} onClick={() => setTask(t)}>

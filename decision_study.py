@@ -3,9 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
-from contextlib import closing
-from hashlib import sha256
 from pathlib import Path
 from typing import Any
 
@@ -15,9 +12,11 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import average_precision_score, brier_score_loss, roc_auc_score
 
 from continuous_data import midnight
+from ds64 import DSModel
 from labels_v1 import ATR_PERIOD, RADIUS
-from mock_receiver import FEATURE_SCHEMA_VERSION, MockReceiver
-from score_period import predict_chunk, read_archive
+from mock_receiver import model_version
+from prepare import save
+from score_period import predict_models, read_archive, symbol_batches
 from stack.decision import FEATURES, actual
 from stack.turn import BUDGET, Turn
 
@@ -28,29 +27,26 @@ RATE = 0.25
 
 def compute(archive: Path, work: Path) -> str:
     work.mkdir(parents=True, exist_ok=True)
+    direction = DSModel('direction')
     family = Turn()
+    base = model_version('market-1m-v31', f'{family.version}@{BUDGET}', direction.version)
     raw = read_archive(archive, midnight(17), midnight(28))
-    with closing(MockReceiver(legacy=True)) as receiver:
-        versions = [f'{family.version}@{BUDGET}', receiver.direction.version, FEATURE_SCHEMA_VERSION]
-        base = 'market-1m-v31/' + sha256(json.dumps(versions).encode()).hexdigest()[:16]
-        for name, (a, b) in SPLITS.items():
-            segment = raw[raw.timestamp.between(midnight(a), midnight(b + 1) - 1)]
-            batches = segment.groupby('symbol').size().cumsum() // 60_000
-            outputs = []
-            for _, g in segment.groupby(segment.symbol.map(batches)):
-                bars = g.reset_index(drop=True)
-                df = predict_chunk(bars, receiver, family)
-                if df.empty:
-                    continue
-                idx = pd.MultiIndex.from_frame(bars[['symbol', 'timestamp']]).get_indexer(
-                    pd.MultiIndex.from_frame(df[['symbol', 'ts']])
-                )
-                df['target'] = actual(bars, idx)
-                np.testing.assert_array_equal(df.target == 9, df.ty == 9)
-                outputs.append(df)
-            out = pd.concat(outputs, ignore_index=True)
-            print(name, len(out), int((out.turn.ne(0) & out.target.ne(9)).sum()), flush=True)
-            out.to_pickle(work / f'{name}.pkl')
+    for name, (a, b) in SPLITS.items():
+        segment = raw[raw.timestamp.between(midnight(a), midnight(b + 1) - 1)]
+        outputs = []
+        for bars in symbol_batches(segment, 60_000):
+            df = predict_models(bars, direction, family)
+            if df.empty:
+                continue
+            idx = pd.MultiIndex.from_frame(bars[['symbol', 'timestamp']]).get_indexer(
+                pd.MultiIndex.from_frame(df[['symbol', 'ts']])
+            )
+            df['target'] = actual(bars, idx)
+            np.testing.assert_array_equal(df.target == 9, df.ty == 9)
+            outputs.append(df)
+        out = pd.concat(outputs, ignore_index=True)
+        print(name, len(out), int((out.turn.ne(0) & out.target.ne(9)).sum()), flush=True)
+        out.to_pickle(work / f'{name}.pkl')
     return base
 
 
@@ -90,8 +86,9 @@ def cutoff(values: pd.Series, rate: float) -> float:
 
 def evaluate(rows: pd.DataFrame, calls: pd.Series) -> Record:
     y = rows.target
-    hit = (calls == y) & calls.ne(0)
+    opportunities = int(y.ne(0).sum())
     sent = calls.ne(0)
+    hit = sent & calls.eq(y)
     false = sent & ~hit
     n = int(sent.sum())
     tp = int(hit.sum())
@@ -99,19 +96,20 @@ def evaluate(rows: pd.DataFrame, calls: pd.Series) -> Record:
         rows.symbol
     )
     ticker = by_symbol.sum()
+    minutes = by_symbol.size()
     result: Record = {
         'windows': len(rows),
-        'opportunities': int(y.ne(0).sum()),
+        'opportunities': opportunities,
         'signals': n,
         'hits': tp,
         'wrong_sign': int((false & y.ne(0)).sum()),
         'flat': int((false & y.eq(0)).sum()),
         'precision': tp / n if n else None,
-        'recall': tp / max(1, int(y.ne(0).sum())),
+        'recall': tp / max(1, opportunities),
         'no_signal': 1 - n / len(rows),
         'false': n - tp,
-        'ticker_fp_hour': float((60 * ticker.false / by_symbol.size()).mean()),
-        'ticker_signals_hour': float((60 * ticker.sent / by_symbol.size()).mean()),
+        'ticker_fp_hour': float((60 * ticker.false / minutes).mean()),
+        'ticker_signals_hour': float((60 * ticker.sent / minutes).mean()),
         'ticker_precision': float((ticker.hit / ticker.sent).mean()) if n else None,
         'symbols_covered': int(ticker.sent.gt(0).sum()),
         'symbols': len(ticker),
@@ -127,29 +125,30 @@ def evaluate(rows: pd.DataFrame, calls: pd.Series) -> Record:
     return result
 
 
-def compare(rows: pd.DataFrame, fit: LogisticRegression, cuts: dict[str, float]) -> Record:
+def compare(rows: pd.DataFrame, ranks: pd.DataFrame, cuts: dict[str, float]) -> Record:
     data = rows.loc[rows.target.ne(9)]
-    x = candidates(data)
-    ranks = ranking(x, fit)
+    alerts = data.loc[data.turn.ne(0)]
+    hit = alerts.turn.eq(alerts.target)
+    available = int(hit.sum())
+    ranks = ranks.loc[alerts.index]
     results = {'all_turn': evaluate(data, data.turn)}
     for method, threshold in cuts.items():
-        keep = ranks[method].ge(threshold)
-        calls = data.turn.where(keep.reindex(data.index, fill_value=False), 0)
+        keep = ranks[method].ge(threshold).reindex(data.index, fill_value=False)
+        calls = data.turn.where(keep, 0)
         report = evaluate(data, calls)
-        report['ap_candidates'] = float(average_precision_score(x.hit, ranks[method]))
-        report['recall_candidates'] = int(report['hits']) / int(x.hit.sum())
+        report['ap_candidates'] = float(average_precision_score(hit, ranks[method])) if available else None
+        report['recall_candidates'] = int(report['hits']) / available if available else None
         results[method] = report
     return results
 
 
 def study(work: Path, base: str) -> None:
     frames = {key: pd.read_pickle(work / f'{key}.pkl') for key in SPLITS}
-    train, calibration, evaluation = frames.values()
-    a = candidates(train)
-    v = candidates(calibration)
+    alerts = {key: candidates(rows) for key, rows in frames.items()}
+    train = alerts['meta']
     fit = LogisticRegression(C=1.0, max_iter=500, tol=1e-10)
-    fit.fit(a[list(FEATURES)], a.hit)
-    val = ranking(v, fit)
+    fit.fit(train[list(FEATURES)], train.hit)
+    val = ranking(alerts['calibration'], fit)
     thresholds = {
         str(rate): {key: cutoff(col, rate) for key, col in val.items()} for rate in (0.1, RATE, 0.5)
     }
@@ -167,19 +166,20 @@ def study(work: Path, base: str) -> None:
         'train_october': list(SPLITS['meta']),
         'calibration_october': list(SPLITS['calibration']),
     }
-    write(work / 'decision.json', artifact)
+    save(work / 'decision.json', artifact)
     print(artifact, flush=True)
-    t = candidates(evaluation)
-    proba = ranking(t, fit).decision
+    evaluation = frames['evaluation']
+    test = alerts['evaluation']
+    ranks = ranking(test, fit)
+    proba = ranks.decision
     # Retrospective ranking diagnostic at exactly the same K, never a serving rule.
-    ranks = ranking(t, fit)
     top_k = {}
     for rate in thresholds:
-        k = int(float(rate) * len(t))
+        k = int(float(rate) * len(test))
         top_k[rate] = {
             'k': k,
             'precision': {
-                key: float(t.loc[col.nlargest(k).index, 'hit'].mean()) for key, col in ranks.items()
+                key: float(test.loc[col.nlargest(k).index, 'hit'].mean()) for key, col in ranks.items()
             },
         }
     result: Record = {
@@ -188,24 +188,24 @@ def study(work: Path, base: str) -> None:
         'thresholds': thresholds,
         'model': artifact,
         'counts': {
-            key: {'complete': len(d), 'valid': int(d.target.ne(9).sum()), 'alerts': len(candidates(d))}
+            key: {'complete': len(d), 'valid': int(d.target.ne(9).sum()), 'alerts': len(alerts[key])}
             for key, d in frames.items()
         },
         'quality_given_turn': {
-            'roc_auc': float(roc_auc_score(t.hit, proba)),
-            'ap': float(average_precision_score(t.hit, proba)),
-            'brier': float(brier_score_loss(t.hit, proba)),
-            'constant_brier': float(brier_score_loss(t.hit, np.full(len(t), a.hit.mean()))),
+            'roc_auc': float(roc_auc_score(test.hit, proba)),
+            'ap': float(average_precision_score(test.hit, proba)),
+            'brier': float(brier_score_loss(test.hit, proba)),
+            'constant_brier': float(brier_score_loss(test.hit, np.full(len(test), train.hit.mean()))),
         },
-        'validation': compare(calibration, fit, cuts),
-        'evaluation': {key: compare(evaluation, fit, values) for key, values in thresholds.items()},
+        'validation': compare(frames['calibration'], val, cuts),
+        'evaluation': {key: compare(evaluation, ranks, values) for key, values in thresholds.items()},
         'by_day': {
-            str(k): compare(d, fit, cuts)
+            str(k): compare(d, ranks, cuts)
             for k, d in evaluation.groupby(pd.to_datetime(evaluation.ts, unit='ms', utc=True).dt.day)
         },
         'nominal_delay_minutes': 0,
     }
-    write(work / 'decision-results.json', result)
+    save(work / 'decision-results.json', result)
     for rate, values in result['evaluation'].items():
         for k, row in values.items():
             print(
@@ -216,10 +216,6 @@ def study(work: Path, base: str) -> None:
                 round(100 * row['recall'], 3),
                 round(row['ticker_fp_hour'], 4),
             )
-
-
-def write(path: Path, record: Record) -> None:
-    path.write_text(json.dumps(record, ensure_ascii=False, indent=2, allow_nan=False) + '\n')
 
 
 if __name__ == '__main__':

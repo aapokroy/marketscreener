@@ -32,6 +32,28 @@ const scoreLabel = {
   state: 'P(состояние)',
   decision: 'P(движение ≥ 1 ATR)',
 }
+const metricsByTask = {
+  event: [
+    ['Строгий F1', 'f1', percent],
+    ['Precision', 'precision', percent],
+    ['Recall', 'recall', percent],
+    ['События', 'truths', String],
+    ['С оценкой', 'n', String],
+  ],
+  state: [
+    ['macro F1', 'f1', percent],
+    ['Accuracy', 'accuracy', percent],
+    ['Совпадения', 'hits', String],
+    ['С оценкой', 'n', String],
+  ],
+  decision: [
+    ['Precision', 'precision', percent],
+    ['Recall', 'recall', percent],
+    ['Сигналы', 'alerts', String],
+    ['Верные сигналы', 'hits', String],
+    ['Окон с фактом', 'n', String],
+  ],
+} as const
 function Counts({ rows, task }: { rows: Row[]; task: AnalysisTask }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -116,26 +138,6 @@ export default function Errors({
       eligible.map((r) => alt.get(r.ts)!),
       task,
     )
-  const metrics =
-    task === 'decision'
-      ? [
-          ['Precision', 'precision'],
-          ['Recall', 'recall'],
-          ['Сигналы', 'alerts'],
-          ['Верные сигналы', 'hits'],
-        ]
-      : task === 'event'
-        ? [
-            ['Строгий F1', 'f1'],
-            ['Precision', 'precision'],
-            ['Recall', 'recall'],
-            ['События', 'truths'],
-          ]
-        : [
-            ['macro F1', 'f1'],
-            ['Accuracy', 'accuracy'],
-            ['Совпадения', 'hits'],
-          ]
   return (
     <>
       <section className="panel flex flex-wrap items-center gap-3 p-3">
@@ -226,17 +228,13 @@ export default function Errors({
         </p>
       )}
       <div className="stats panel mt-3">
-        {[...metrics, [task === 'decision' ? 'Окон с фактом' : 'С оценкой', 'n']].map(([label, key]) => {
-          const format = (m: typeof current) =>
-            ['n', 'truths', 'hits', 'alerts'].includes(key) ? String(m[key as 'n']) : percent(m[key as 'f1'])
-          return (
-            <div key={key}>
-              {label}
-              <b>{format(current)}</b>
-              {other && <small>{secondaryName} · {format(other)}</small>}
-            </div>
-          )
-        })}
+        {metricsByTask[task].map(([label, key, format]) => (
+          <div key={key}>
+            {label}
+            <b>{format(current[key])}</b>
+            {other && <small>{secondaryName} · {format(other[key])}</small>}
+          </div>
+        ))}
       </div>
       <div className="split">
         <section className="panel">

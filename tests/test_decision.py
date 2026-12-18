@@ -10,7 +10,7 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from decision_study import candidates, cutoff
+from decision_study import candidates, compare, cutoff
 from prepare import ROOT
 from stack.decision import MODEL, Decision
 
@@ -80,6 +80,21 @@ def test_inclusive_cutoff_and_rejections(tmp_path: Path) -> None:
 def test_validation_budget_respects_ties() -> None:
     values = pd.Series([0.1, 0.2, 0.2, 0.4])
     assert values.ge(cutoff(values, 0.5)).sum() == 1
+
+
+def test_daily_comparison_uses_the_matching_candidate_scores() -> None:
+    rows = pd.DataFrame({'symbol': 'A', 'turn': [1, 0, -1, 1], 'target': [1, -1, 0, 9]}, index=[4, 7, 8, 9])
+    ranks = pd.DataFrame({'decision': [0.1, 0.9, 0.5]}, index=[8, 2, 4])
+    cuts = {'decision': 0.5}
+    result = compare(rows, ranks, cuts)['decision']
+    assert result['windows'] == 3
+    assert result['signals'] == result['hits'] == 1
+    assert result['recall_candidates'] == 1
+    assert result['recall'] == 0.5
+    empty = compare(rows.loc[[7]], ranks, cuts)['decision']
+    assert empty['signals'] == 0
+    assert empty['recall_candidates'] is None
+    assert empty['ap_candidates'] is None
 
 
 def test_frozen_experiment() -> None:

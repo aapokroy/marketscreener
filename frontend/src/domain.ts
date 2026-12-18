@@ -118,12 +118,6 @@ export const date = (ts: number) =>
     .toLocaleDateString('ru-RU', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
     .replace(' г.', '')
 export const displayTime = (ts?: number | null) => (ts == null ? '—' : date(ts) + ' · ' + time(ts))
-export function relativeTime(ts: number, anchor: number) {
-  const iso = new Date(ts).toISOString()
-  return iso.slice(0, 10) === new Date(anchor).toISOString().slice(0, 10)
-    ? time(ts)
-    : iso.slice(8, 10) + '.' + iso.slice(5, 7) + ' ' + time(ts)
-}
 
 export const utcInput = (ts: number) => new Date(ts).toISOString().slice(0, 16)
 export function parseEnd(value: string) {
@@ -149,10 +143,24 @@ export function selectionAt(rows: Row[], at: number | undefined, inspecting: boo
   }
   return rows.at(-1)
 }
+
+const five = {
+  name: '5 FP/час',
+  cut: 1.3324863143149943,
+  hasDecision: true,
+  scoreTitle: 'Балл при 5 FP/час',
+}
+const balance = {
+  name: 'Баланс',
+  cut: 0.22031776786204213,
+  hasDecision: false,
+  scoreTitle: 'Оценка «Баланса»',
+}
+export const turnProfiles = (version?: string) =>
+  version?.startsWith('local-balance') ? [balance, five] : [five, balance]
 export const versionTitle = (version: string, index: number) =>
-  (index === 0 ? '5 FP/час' : index === 1 ? 'Баланс' : 'Версия') +
-  ' · ' +
-  version.split('/').at(-1)?.slice(0, 7)
+  (index < 2 ? turnProfiles(version)[0].name : 'Версия') + ' · ' + version.split('/').at(-1)?.slice(0, 7)
+
 export function direction(value: string | null) {
   const side = color(value)
   return side === 'up' ? 1 : side === 'down' ? -1 : 0
@@ -282,6 +290,3 @@ export function performance(rows: Row[], task: AnalysisTask) {
     recall: hits / truths,
   }
 }
-
-export const fiveCut = 1.3324863143149943
-export const balanceCut = 0.22031776786204213

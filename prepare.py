@@ -3,18 +3,19 @@
 from __future__ import annotations
 
 import argparse
-from hashlib import sha256
-from io import BytesIO
 import json
 import tempfile
+from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 from zipfile import ZipFile
 
 import numpy as np
 import pandas as pd
+from numpy.typing import NDArray
 
 from features import features
-from labels_v1 import label_bars, MINUTE_MS, HISTORY, RADIUS
+from labels_v1 import HISTORY, MINUTE_MS, RADIUS, label_bars
 
 ROOT = Path(__file__).parent
 OUT = ROOT / 'experiment'
@@ -30,6 +31,23 @@ def save(path: Path, data: object) -> None:
     tmp.replace(path)
 
 
+def split_days() -> list[int]:
+    return [day for days in SPLITS.values() for day in days]
+
+
+def minute_runs(bars: pd.DataFrame) -> pd.Series:
+    start = bars.symbol.ne(bars.symbol.shift()) | bars.timestamp.diff().ne(MINUTE_MS)
+    return start.cumsum()
+
+
+def window_support(bars: pd.DataFrame) -> tuple[NDArray[np.bool_], NDArray[np.bool_]]:
+    """Check the 64-bar history and five future bars independently on each contiguous run."""
+    run = minute_runs(bars)
+    history = run.eq(run.shift(HISTORY - 1, fill_value=0))
+    future = run.eq(run.shift(-RADIUS, fill_value=0))
+    return history.to_numpy(), future.to_numpy()
+
+
 def partition(day: int) -> str:
     return next(name for name, days in SPLITS.items() if day in days)
 
@@ -43,7 +61,7 @@ def build(archive: Path) -> None:
         if len(files) != len(set(files)):
             raise ValueError('Duplicate CSV file in archive')
         days = sorted({int(name.split('/')[2][-2:]) for name in files})
-        assert days == sum(SPLITS.values(), [])
+        assert days == split_days()
         for day in days:
             date = f'2026-10-{day:02d}'
             midnight = pd.Timestamp(date, tz='UTC').value // 1_000_000
@@ -71,8 +89,7 @@ def build(archive: Path) -> None:
             assert np.isfinite(df[['open', 'volume']]).all().all() and df.volume.ge(0).all()
             assert df.open.between(df.low, df.high).all()
             labels = label_bars(df)
-            split = df.symbol.ne(df.symbol.shift()) | df.timestamp.diff().ne(MINUTE_MS)
-            df['run'] = split.cumsum().astype('int32') + day * 10000
+            df['run'] = minute_runs(df).astype('int32') + day * 10000
             result = []
             for run_id, run in df.groupby('run', sort=False):
                 if len(run) < HISTORY + RADIUS:

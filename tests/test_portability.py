@@ -10,6 +10,7 @@ import pandas as pd
 import pytest
 from catboost import CatBoostClassifier
 
+import audit_rd
 import ds64
 import prepare
 from check_period import synthetic
@@ -30,6 +31,15 @@ def test_data_without_checksum_list(tmp_path: Path, monkeypatch: pytest.MonkeyPa
         z.writestr('data/1m/2026-10-01/DEMO.csv', bars.to_csv(index=False))
     prepare.build(archive)
     assert len(pd.read_pickle(tmp_path / '1.pkl')) == 22
+
+    # The synthetic RD increases at every step, so its change always has the same sign.
+    for name in ('CACHE', 'WORK', 'DEST'):
+        monkeypatch.setattr(audit_rd, name, tmp_path)
+    monkeypatch.setattr(audit_rd, 'DAYS', [1])
+    audit_rd.audit(archive)
+    day = json.loads((tmp_path / 'rd_audit.json').read_text())['1']
+    assert day['anchors'] == 22
+    assert day['corr'] == {str(k): None for k in range(-5, 6)}
 
 
 def test_repacked_weights_and_schema(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -5,18 +5,18 @@ from __future__ import annotations
 from hashlib import sha256
 from typing import Any
 
-from catboost import CatBoostClassifier
 import numpy as np
 import pandas as pd
+from catboost import CatBoostClassifier
 
 from continuous_data import midnight, past_moments
-from evaluate import confusion, scores, rule
+from evaluate import confusion, rule, scores
 from features import features, lag, ratio, rolling
-from followup import event_metrics, direction_metrics
-from labels_v1 import MINUTE_MS, DAY_MS, HISTORY, RADIUS, _run_values
+from followup import direction_metrics, event_metrics
+from labels_v1 import DAY_MS, HISTORY, MINUTE_MS, RADIUS, _run_values
 from market_study import FOLDS
 from prepare import save
-from tf_bars import DEST, WORK, TF, SHORT
+from tf_bars import DEST, SHORT, TF, WORK
 from train import THREADS, predict, threshold
 
 
@@ -35,13 +35,14 @@ def compact(bars: pd.DataFrame, n: int) -> pd.DataFrame:
         'flow': ratio(v, rolling(v, n).mean(axis=1)),
         'zero_volume': rolling((v == 0).astype(float), n).mean(axis=1),
     }
-    for k in sorted({2, 3, n, 6 if n >= 6 else n}):
+    total_volume = rolling(v, n).sum(axis=1)
+    for k in sorted({2, 3, n, min(6, n)}):
         w = rolling(c, k)
         out[f'step_{k}'] = ratio(c - lag(c, k - 1), scale)
         out[f'low_{k}'] = ratio(c - w.min(axis=1), scale)
         out[f'high_{k}'] = ratio(c - w.max(axis=1), scale)
         out[f'gross_{k}'] = ratio(np.abs(np.diff(w, axis=1)).sum(axis=1), scale)
-        out[f'volume_{k}'] = ratio(rolling(v, k).sum(axis=1), rolling(v, n).sum(axis=1))
+        out[f'volume_{k}'] = ratio(rolling(v, k).sum(axis=1), total_volume)
     return pd.DataFrame(out, index=bars.index).astype('float32')
 
 

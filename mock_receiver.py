@@ -41,6 +41,11 @@ STATES = ('DOWN', 'FLAT', 'UP')
 EXTERNAL = dict(zip(STATES, ('SELL_HOLD', 'NEUTRAL', 'BUY_HOLD'), strict=True))
 
 
+def model_version(prefix: str, turn: str, direction: str) -> str:
+    versions = [turn, direction, FEATURE_SCHEMA_VERSION]
+    return prefix + '/' + sha256(json.dumps(versions).encode()).hexdigest()[:16]
+
+
 def suppress_expired(result: Payload) -> None:
     """The fifth future close occurs six minutes after the anchor's opening."""
     if (
@@ -146,12 +151,11 @@ class MockReceiver:
             or not 0 < self.turn.policy['cut']
         ):
             raise ValueError('incompatible_models')
-        versions = [self.turn.version, self.direction.version, self.feature_schema_version]
-        self.model_version = 'joint-1m-v1/' + sha256(json.dumps(versions).encode()).hexdigest()[:16]
         self.decision = None if legacy else Decision()
+        prefix = 'joint-1m-v1' if legacy else 'market-1m-v31'
+        self.model_version = model_version(prefix, self.turn.version, self.direction.version)
         if self.decision is not None:
-            base = 'market-1m-v31/' + self.model_version.split('/')[-1]
-            self.model_version = self.decision.joint_version(base)
+            self.model_version = self.decision.joint_version(self.model_version)
         self._lock = Lock()
         self._db = sqlite3.connect(db_path, check_same_thread=False)
         try:
