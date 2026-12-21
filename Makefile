@@ -1,6 +1,8 @@
 RUN ?= .runs/october
+LIVE_RUN ?= .runs/live
+MINUTES ?= 1440
 UV = uv run --frozen
-.PHONY: demo evaluate reproduce prepare labels train validate test walk higher tape decision
+.PHONY: demo evaluate reproduce prepare labels train validate test walk higher tape decision live
 
 demo:
 	sh deployment/stack/run.sh full up -d --build --wait
@@ -26,3 +28,7 @@ tape:
 
 decision:
 	$(UV) python -u decision_study.py "$(DATASET)" "$(RUN)"
+
+live:
+	$(UV) python -m stack.live "$(LIVE_RUN)" --minutes "$(MINUTES)"
+	$(UV) python -m stack.live_report "$(LIVE_RUN)"

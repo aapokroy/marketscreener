@@ -1,0 +1,189 @@
+{
+  "release": "3.2.0",
+  "label_version": "1.2.1",
+  "class_order": [
+    "SELL_HOLD",
+    "NEUTRAL",
+    "BUY_HOLD"
+  ],
+  "october": {
+    "start": "2026-10-22T00:00:00Z",
+    "end_exclusive": "2026-10-28T00:00:00Z",
+    "all": {
+      "symbols": 238,
+      "direction": {
+        "windows": 1963102,
+        "matrix": [[363135, 204018, 18939], [190966, 474210, 176830], [21800, 195503, 317701]],
+        "macro_f1": 0.5946078413546076
+      },
+      "mom_5": {
+        "windows": 1963102,
+        "matrix": [[351137, 210696, 24259], [211836, 420679, 209491], [24252, 192478, 318274]],
+        "macro_f1": 0.5630608376434987
+      },
+      "turn": {
+        "windows": 1955670,
+        "hits": 46991,
+        "signals": 207427,
+        "opportunities": 215760,
+        "false_positives": 160436,
+        "precision": 0.22654234983873844,
+        "recall": 0.2177929180571005,
+        "ticker_fp_hour": 4.890221129222503
+      },
+      "all_turn": {
+        "windows": 1955670,
+        "hits": 70251,
+        "signals": 207427,
+        "opportunities": 1127715,
+        "false_positives": 137176,
+        "precision": 0.3386781855785409,
+        "recall": 0.06229499474601295,
+        "ticker_fp_hour": 4.184126538500006
+      },
+      "decision": {
+        "windows": 1955670,
+        "hits": 21238,
+        "signals": 52593,
+        "opportunities": 1127715,
+        "false_positives": 31355,
+        "precision": 0.40381799859296863,
+        "recall": 0.01883277246467414,
+        "ticker_fp_hour": 0.9590051427379804
+      }
+    },
+    "common": {
+      "symbols": 14,
+      "direction": {
+        "windows": 116677,
+        "matrix": [[20201, 12155, 917], [10977, 30227, 10191], [1169, 12387, 18453]],
+        "macro_f1": 0.5948504894743181
+      },
+      "mom_5": {
+        "windows": 116677,
+        "matrix": [[19433, 12595, 1245], [11830, 27673, 11892], [1284, 12332, 18393]],
+        "macro_f1": 0.5672131288328686
+      },
+      "turn": {
+        "windows": 116607,
+        "hits": 2887,
+        "signals": 11473,
+        "opportunities": 13168,
+        "false_positives": 8586,
+        "precision": 0.25163427176849995,
+        "recall": 0.21924362089914945,
+        "ticker_fp_hour": 4.4188999430972045
+      },
+      "all_turn": {
+        "windows": 116607,
+        "hits": 3806,
+        "signals": 11473,
+        "opportunities": 63436,
+        "false_positives": 7667,
+        "precision": 0.3317353787152445,
+        "recall": 0.059997477772873446,
+        "ticker_fp_hour": 3.945306998722146
+      },
+      "decision": {
+        "windows": 116607,
+        "hits": 1139,
+        "signals": 2857,
+        "opportunities": 63436,
+        "false_positives": 1718,
+        "precision": 0.39866993349667484,
+        "recall": 0.01795510435714736,
+        "ticker_fp_hour": 0.8843917171070756
+      }
+    }
+  },
+  "live": {
+    "start": "2026-12-20T02:13:00+03:00",
+    "end_exclusive": "2026-12-21T02:13:00+03:00",
+    "all": {
+      "symbols": 28,
+      "direction": {
+        "windows": 22550,
+        "matrix": [[3160, 2246, 127], [1701, 8505, 1548], [149, 2205, 2909]],
+        "macro_f1": 0.6262249969250614
+      },
+      "mom_5": {
+        "windows": 22550,
+        "matrix": [[3074, 2302, 157], [1944, 7935, 1875], [181, 2220, 2862]],
+        "macro_f1": 0.597301866599473
+      },
+      "turn": {
+        "windows": 21493,
+        "hits": 411,
+        "signals": 1772,
+        "opportunities": 2096,
+        "false_positives": 1361,
+        "precision": 0.231941309255079,
+        "recall": 0.19608778625954199,
+        "ticker_fp_hour": 3.670100457049852
+      },
+      "all_turn": {
+        "windows": 21493,
+        "hits": 569,
+        "signals": 1772,
+        "opportunities": 9863,
+        "false_positives": 1203,
+        "precision": 0.3211060948081264,
+        "recall": 0.05769035790327486,
+        "ticker_fp_hour": 3.2723090785715527
+      },
+      "decision": {
+        "windows": 21493,
+        "hits": 171,
+        "signals": 417,
+        "opportunities": 9863,
+        "false_positives": 246,
+        "precision": 0.41007194244604317,
+        "recall": 0.017337524079894556,
+        "ticker_fp_hour": 0.6911902005661084
+      }
+    },
+    "common": {
+      "symbols": 14,
+      "direction": {
+        "windows": 10740,
+        "matrix": [[1547, 1120, 73], [952, 3332, 869], [80, 1190, 1577]],
+        "macro_f1": 0.5955953335948844
+      },
+      "mom_5": {
+        "windows": 10740,
+        "matrix": [[1464, 1189, 87], [1015, 3147, 991], [87, 1246, 1514]],
+        "macro_f1": 0.5649515261839438
+      },
+      "turn": {
+        "windows": 10708,
+        "hits": 209,
+        "signals": 911,
+        "opportunities": 1185,
+        "false_positives": 702,
+        "precision": 0.22941822173435786,
+        "recall": 0.17637130801687764,
+        "ticker_fp_hour": 3.8062455888910516
+      },
+      "all_turn": {
+        "windows": 10708,
+        "hits": 275,
+        "signals": 911,
+        "opportunities": 5120,
+        "false_positives": 636,
+        "precision": 0.3018660812294182,
+        "recall": 0.0537109375,
+        "ticker_fp_hour": 3.465699869803543
+      },
+      "decision": {
+        "windows": 10708,
+        "hits": 83,
+        "signals": 207,
+        "opportunities": 5120,
+        "false_positives": 124,
+        "precision": 0.40096618357487923,
+        "recall": 0.0162109375,
+        "ticker_fp_hour": 0.7192015613322216
+      }
+    }
+  }
+}

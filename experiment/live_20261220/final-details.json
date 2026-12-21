@@ -1,0 +1,1340 @@
+{
+  "cohorts": {
+    "archive": {
+      "model_version": "market-1m-v32/d305a18cad554db8",
+      "label_version": "1.2.1",
+      "start_ms": 1797721980000,
+      "end_ms": 1797808380000,
+      "as_of_ms": 1797808979933,
+      "max_latency_ms": null,
+      "predictions": 11209,
+      "invalid_time": 0,
+      "expired": 0,
+      "over_latency": 0,
+      "prospective": 11209,
+      "symbols": 14,
+      "zero_atr": 37,
+      "pending": 0,
+      "overdue_unlabeled": 469,
+      "labeled": 10740,
+      "direction": {
+        "windows": 10740,
+        "unknown": 0,
+        "macro_f1": 0.5955953335948844
+      },
+      "turn": {
+        "eligible": 11172,
+        "issued": 947,
+        "issued_rate": 0.08476548514142498,
+        "unknown": 0,
+        "windows": 10708,
+        "coverage": 0.9584675975653419,
+        "symbols": 14,
+        "symbols_covered": 14,
+        "signals": 911,
+        "opportunities": 1185,
+        "hits": 209,
+        "false_positives": 702,
+        "precision": 0.22941822173435786,
+        "recall": 0.17637130801687764,
+        "ticker_fp_hour": 3.8062455888910516
+      },
+      "decision": {
+        "eligible": 11172,
+        "issued": 215,
+        "issued_rate": 0.01924453992123165,
+        "unknown": 0,
+        "windows": 10708,
+        "coverage": 0.9584675975653419,
+        "symbols": 14,
+        "symbols_covered": 14,
+        "signals": 207,
+        "opportunities": 5120,
+        "hits": 83,
+        "false_positives": 124,
+        "precision": 0.40096618357487923,
+        "recall": 0.0162109375,
+        "ticker_fp_hour": 0.7192015613322216
+      }
+    },
+    "new": {
+      "model_version": "market-1m-v32/d305a18cad554db8",
+      "label_version": "1.2.1",
+      "start_ms": 1797721980000,
+      "end_ms": 1797808380000,
+      "as_of_ms": 1797808980110,
+      "max_latency_ms": null,
+      "predictions": 12219,
+      "invalid_time": 0,
+      "expired": 0,
+      "over_latency": 0,
+      "prospective": 12219,
+      "symbols": 14,
+      "zero_atr": 1057,
+      "pending": 0,
+      "overdue_unlabeled": 409,
+      "labeled": 11810,
+      "direction": {
+        "windows": 11810,
+        "unknown": 0,
+        "macro_f1": 0.651852934551778
+      },
+      "turn": {
+        "eligible": 11162,
+        "issued": 889,
+        "issued_rate": 0.07964522487009497,
+        "unknown": 0,
+        "windows": 10785,
+        "coverage": 0.9662246909156065,
+        "symbols": 14,
+        "symbols_covered": 14,
+        "signals": 861,
+        "opportunities": 911,
+        "hits": 202,
+        "false_positives": 659,
+        "precision": 0.2346109175377468,
+        "recall": 0.2217343578485181,
+        "ticker_fp_hour": 3.533955325208652
+      },
+      "decision": {
+        "eligible": 11162,
+        "issued": 217,
+        "issued_rate": 0.019440960401361763,
+        "unknown": 0,
+        "windows": 10785,
+        "coverage": 0.9662246909156065,
+        "symbols": 14,
+        "symbols_covered": 14,
+        "signals": 210,
+        "opportunities": 4743,
+        "hits": 88,
+        "false_positives": 122,
+        "precision": 0.41904761904761906,
+        "recall": 0.018553658022348724,
+        "ticker_fp_hour": 0.6631788397999951
+      }
+    }
+  },
+  "analysis": {
+    "direction": {
+      "symbols": 28,
+      "windows": 22550,
+      "min": 415,
+      "median": 858.5,
+      "max": 1104,
+      "under_60": 0,
+      "state": 0.6221710645851242,
+      "momentum": 0.5945677298029083,
+      "bounds": {
+        "macro_f1": [
+          0.5984511585962897,
+          0.6401760858372189
+        ],
+        "gain": [
+          0.021409420912483806,
+          0.03423819487398668
+        ]
+      }
+    },
+    "availability": {
+      "hours": [
+        {
+          "start_ms": 1797721980000,
+          "end_ms": 1797724800000,
+          "first_absences": 6,
+          "scheduled": 47,
+          "successful": 47,
+          "clean": 47,
+          "mean_items": 19.148936170212767,
+          "turn": {
+            "scored": 811,
+            "signals": 70,
+            "hits": 19,
+            "events": 76,
+            "precision": 0.2714285714285714,
+            "recall": 0.25
+          },
+          "decision": {
+            "scored": 811,
+            "signals": 10,
+            "hits": 5,
+            "events": 329,
+            "precision": 0.5,
+            "recall": 0.015197568389057751
+          },
+          "symbols": 24,
+          "windows": 900,
+          "labeled": 825,
+          "label_rate": 0.9166666666666666,
+          "transitions": 900,
+          "exits": 14,
+          "exit_rate": 0.015555555555555555,
+          "direction_f1": 0.5861114907669512
+        },
+        {
+          "start_ms": 1797724800000,
+          "end_ms": 1797728400000,
+          "first_absences": 13,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 7.916666666666667,
+          "turn": {
+            "scored": 443,
+            "signals": 44,
+            "hits": 8,
+            "events": 41,
+            "precision": 0.18181818181818182,
+            "recall": 0.1951219512195122
+          },
+          "decision": {
+            "scored": 443,
+            "signals": 7,
+            "hits": 3,
+            "events": 223,
+            "precision": 0.42857142857142855,
+            "recall": 0.013452914798206279
+          },
+          "symbols": 13,
+          "windows": 475,
+          "labeled": 443,
+          "label_rate": 0.9326315789473684,
+          "transitions": 475,
+          "exits": 8,
+          "exit_rate": 0.016842105263157894,
+          "direction_f1": 0.602672510568986
+        },
+        {
+          "start_ms": 1797728400000,
+          "end_ms": 1797732000000,
+          "first_absences": 5,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 15.566666666666666,
+          "turn": {
+            "scored": 872,
+            "signals": 60,
+            "hits": 11,
+            "events": 71,
+            "precision": 0.18333333333333332,
+            "recall": 0.15492957746478872
+          },
+          "decision": {
+            "scored": 872,
+            "signals": 17,
+            "hits": 5,
+            "events": 375,
+            "precision": 0.29411764705882354,
+            "recall": 0.013333333333333334
+          },
+          "symbols": 19,
+          "windows": 934,
+          "labeled": 915,
+          "label_rate": 0.9796573875802997,
+          "transitions": 934,
+          "exits": 3,
+          "exit_rate": 0.0032119914346895075,
+          "direction_f1": 0.6648577345755072
+        },
+        {
+          "start_ms": 1797732000000,
+          "end_ms": 1797735600000,
+          "first_absences": 4,
+          "scheduled": 60,
+          "successful": 59,
+          "clean": 59,
+          "mean_items": 17.610169491525422,
+          "turn": {
+            "scored": 941,
+            "signals": 85,
+            "hits": 20,
+            "events": 111,
+            "precision": 0.23529411764705882,
+            "recall": 0.18018018018018017
+          },
+          "decision": {
+            "scored": 941,
+            "signals": 13,
+            "hits": 3,
+            "events": 444,
+            "precision": 0.23076923076923078,
+            "recall": 0.006756756756756757
+          },
+          "symbols": 22,
+          "windows": 1039,
+          "labeled": 998,
+          "label_rate": 0.960538979788258,
+          "transitions": 1021,
+          "exits": 9,
+          "exit_rate": 0.00881488736532811,
+          "direction_f1": 0.632052563729805
+        },
+        {
+          "start_ms": 1797735600000,
+          "end_ms": 1797739200000,
+          "first_absences": 10,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 15.75,
+          "turn": {
+            "scored": 856,
+            "signals": 74,
+            "hits": 21,
+            "events": 95,
+            "precision": 0.28378378378378377,
+            "recall": 0.22105263157894736
+          },
+          "decision": {
+            "scored": 856,
+            "signals": 15,
+            "hits": 5,
+            "events": 391,
+            "precision": 0.3333333333333333,
+            "recall": 0.01278772378516624
+          },
+          "symbols": 20,
+          "windows": 945,
+          "labeled": 906,
+          "label_rate": 0.9587301587301588,
+          "transitions": 945,
+          "exits": 7,
+          "exit_rate": 0.007407407407407408,
+          "direction_f1": 0.59601120859943
+        },
+        {
+          "start_ms": 1797739200000,
+          "end_ms": 1797742800000,
+          "first_absences": 7,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 15.966666666666667,
+          "turn": {
+            "scored": 865,
+            "signals": 70,
+            "hits": 17,
+            "events": 80,
+            "precision": 0.24285714285714285,
+            "recall": 0.2125
+          },
+          "decision": {
+            "scored": 865,
+            "signals": 21,
+            "hits": 8,
+            "events": 403,
+            "precision": 0.38095238095238093,
+            "recall": 0.019851116625310174
+          },
+          "symbols": 21,
+          "windows": 958,
+          "labeled": 937,
+          "label_rate": 0.9780793319415448,
+          "transitions": 958,
+          "exits": 5,
+          "exit_rate": 0.005219206680584551,
+          "direction_f1": 0.6655334433099243
+        },
+        {
+          "start_ms": 1797742800000,
+          "end_ms": 1797746400000,
+          "first_absences": 1,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 20.533333333333335,
+          "turn": {
+            "scored": 1138,
+            "signals": 104,
+            "hits": 21,
+            "events": 112,
+            "precision": 0.20192307692307693,
+            "recall": 0.1875
+          },
+          "decision": {
+            "scored": 1138,
+            "signals": 31,
+            "hits": 11,
+            "events": 539,
+            "precision": 0.3548387096774194,
+            "recall": 0.02040816326530612
+          },
+          "symbols": 23,
+          "windows": 1232,
+          "labeled": 1209,
+          "label_rate": 0.9813311688311688,
+          "transitions": 1232,
+          "exits": 3,
+          "exit_rate": 0.002435064935064935,
+          "direction_f1": 0.6342190456677387
+        },
+        {
+          "start_ms": 1797746400000,
+          "end_ms": 1797750000000,
+          "first_absences": 8,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 19.7,
+          "turn": {
+            "scored": 1128,
+            "signals": 88,
+            "hits": 22,
+            "events": 97,
+            "precision": 0.25,
+            "recall": 0.2268041237113402
+          },
+          "decision": {
+            "scored": 1128,
+            "signals": 14,
+            "hits": 6,
+            "events": 510,
+            "precision": 0.42857142857142855,
+            "recall": 0.011764705882352941
+          },
+          "symbols": 25,
+          "windows": 1182,
+          "labeled": 1150,
+          "label_rate": 0.9729272419627749,
+          "transitions": 1182,
+          "exits": 8,
+          "exit_rate": 0.00676818950930626,
+          "direction_f1": 0.63050964143678
+        },
+        {
+          "start_ms": 1797750000000,
+          "end_ms": 1797753600000,
+          "first_absences": 4,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 21.4,
+          "turn": {
+            "scored": 1209,
+            "signals": 97,
+            "hits": 25,
+            "events": 114,
+            "precision": 0.25773195876288657,
+            "recall": 0.21929824561403508
+          },
+          "decision": {
+            "scored": 1209,
+            "signals": 16,
+            "hits": 9,
+            "events": 510,
+            "precision": 0.5625,
+            "recall": 0.01764705882352941
+          },
+          "symbols": 23,
+          "windows": 1284,
+          "labeled": 1261,
+          "label_rate": 0.9820872274143302,
+          "transitions": 1284,
+          "exits": 3,
+          "exit_rate": 0.002336448598130841,
+          "direction_f1": 0.6624266310376105
+        },
+        {
+          "start_ms": 1797753600000,
+          "end_ms": 1797757200000,
+          "first_absences": 10,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 18.516666666666666,
+          "turn": {
+            "scored": 958,
+            "signals": 67,
+            "hits": 21,
+            "events": 93,
+            "precision": 0.31343283582089554,
+            "recall": 0.22580645161290322
+          },
+          "decision": {
+            "scored": 958,
+            "signals": 16,
+            "hits": 6,
+            "events": 472,
+            "precision": 0.375,
+            "recall": 0.012711864406779662
+          },
+          "symbols": 25,
+          "windows": 1111,
+          "labeled": 1059,
+          "label_rate": 0.9531953195319532,
+          "transitions": 1111,
+          "exits": 12,
+          "exit_rate": 0.010801080108010801,
+          "direction_f1": 0.6277183653714823
+        },
+        {
+          "start_ms": 1797757200000,
+          "end_ms": 1797760800000,
+          "first_absences": 11,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 15.9,
+          "turn": {
+            "scored": 840,
+            "signals": 57,
+            "hits": 11,
+            "events": 74,
+            "precision": 0.19298245614035087,
+            "recall": 0.14864864864864866
+          },
+          "decision": {
+            "scored": 840,
+            "signals": 18,
+            "hits": 7,
+            "events": 389,
+            "precision": 0.3888888888888889,
+            "recall": 0.017994858611825194
+          },
+          "symbols": 22,
+          "windows": 954,
+          "labeled": 904,
+          "label_rate": 0.9475890985324947,
+          "transitions": 954,
+          "exits": 10,
+          "exit_rate": 0.010482180293501049,
+          "direction_f1": 0.6487213100686177
+        },
+        {
+          "start_ms": 1797760800000,
+          "end_ms": 1797764400000,
+          "first_absences": 10,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 12.966666666666667,
+          "turn": {
+            "scored": 710,
+            "signals": 65,
+            "hits": 12,
+            "events": 57,
+            "precision": 0.18461538461538463,
+            "recall": 0.21052631578947367
+          },
+          "decision": {
+            "scored": 710,
+            "signals": 20,
+            "hits": 8,
+            "events": 347,
+            "precision": 0.4,
+            "recall": 0.023054755043227664
+          },
+          "symbols": 20,
+          "windows": 778,
+          "labeled": 724,
+          "label_rate": 0.9305912596401028,
+          "transitions": 778,
+          "exits": 10,
+          "exit_rate": 0.012853470437017995,
+          "direction_f1": 0.6475244697430421
+        },
+        {
+          "start_ms": 1797764400000,
+          "end_ms": 1797768000000,
+          "first_absences": 6,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 14.483333333333333,
+          "turn": {
+            "scored": 781,
+            "signals": 59,
+            "hits": 16,
+            "events": 68,
+            "precision": 0.2711864406779661,
+            "recall": 0.23529411764705882
+          },
+          "decision": {
+            "scored": 781,
+            "signals": 14,
+            "hits": 5,
+            "events": 345,
+            "precision": 0.35714285714285715,
+            "recall": 0.014492753623188406
+          },
+          "symbols": 20,
+          "windows": 869,
+          "labeled": 844,
+          "label_rate": 0.9712313003452244,
+          "transitions": 869,
+          "exits": 5,
+          "exit_rate": 0.005753739930955121,
+          "direction_f1": 0.6476933283358122
+        },
+        {
+          "start_ms": 1797768000000,
+          "end_ms": 1797771600000,
+          "first_absences": 127,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 14.183333333333334,
+          "turn": {
+            "scored": 773,
+            "signals": 60,
+            "hits": 13,
+            "events": 66,
+            "precision": 0.21666666666666667,
+            "recall": 0.19696969696969696
+          },
+          "decision": {
+            "scored": 773,
+            "signals": 12,
+            "hits": 4,
+            "events": 310,
+            "precision": 0.3333333333333333,
+            "recall": 0.012903225806451613
+          },
+          "symbols": 21,
+          "windows": 851,
+          "labeled": 814,
+          "label_rate": 0.9565217391304348,
+          "transitions": 851,
+          "exits": 127,
+          "exit_rate": 0.1492361927144536,
+          "direction_f1": 0.6276572615773018
+        },
+        {
+          "start_ms": 1797771600000,
+          "end_ms": 1797775200000,
+          "first_absences": 25,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 15.883333333333333,
+          "turn": {
+            "scored": 848,
+            "signals": 68,
+            "hits": 13,
+            "events": 97,
+            "precision": 0.19117647058823528,
+            "recall": 0.13402061855670103
+          },
+          "decision": {
+            "scored": 848,
+            "signals": 16,
+            "hits": 5,
+            "events": 438,
+            "precision": 0.3125,
+            "recall": 0.01141552511415525
+          },
+          "symbols": 23,
+          "windows": 953,
+          "labeled": 926,
+          "label_rate": 0.9716684155299056,
+          "transitions": 953,
+          "exits": 23,
+          "exit_rate": 0.024134312696747113,
+          "direction_f1": 0.5955198714359378
+        },
+        {
+          "start_ms": 1797775200000,
+          "end_ms": 1797778800000,
+          "first_absences": 44,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 17.033333333333335,
+          "turn": {
+            "scored": 953,
+            "signals": 71,
+            "hits": 19,
+            "events": 95,
+            "precision": 0.2676056338028169,
+            "recall": 0.2
+          },
+          "decision": {
+            "scored": 953,
+            "signals": 25,
+            "hits": 16,
+            "events": 421,
+            "precision": 0.64,
+            "recall": 0.03800475059382423
+          },
+          "symbols": 24,
+          "windows": 1022,
+          "labeled": 994,
+          "label_rate": 0.9726027397260274,
+          "transitions": 1022,
+          "exits": 46,
+          "exit_rate": 0.04500978473581213,
+          "direction_f1": 0.6230291995550211
+        },
+        {
+          "start_ms": 1797778800000,
+          "end_ms": 1797782400000,
+          "first_absences": 7,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 18.6,
+          "turn": {
+            "scored": 1061,
+            "signals": 70,
+            "hits": 11,
+            "events": 111,
+            "precision": 0.15714285714285714,
+            "recall": 0.0990990990990991
+          },
+          "decision": {
+            "scored": 1061,
+            "signals": 15,
+            "hits": 6,
+            "events": 469,
+            "precision": 0.4,
+            "recall": 0.01279317697228145
+          },
+          "symbols": 24,
+          "windows": 1116,
+          "labeled": 1074,
+          "label_rate": 0.9623655913978495,
+          "transitions": 1116,
+          "exits": 6,
+          "exit_rate": 0.005376344086021506,
+          "direction_f1": 0.5915885137807672
+        },
+        {
+          "start_ms": 1797782400000,
+          "end_ms": 1797786000000,
+          "first_absences": 6,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 16.783333333333335,
+          "turn": {
+            "scored": 960,
+            "signals": 85,
+            "hits": 25,
+            "events": 112,
+            "precision": 0.29411764705882354,
+            "recall": 0.22321428571428573
+          },
+          "decision": {
+            "scored": 960,
+            "signals": 17,
+            "hits": 8,
+            "events": 412,
+            "precision": 0.47058823529411764,
+            "recall": 0.019417475728155338
+          },
+          "symbols": 22,
+          "windows": 1007,
+          "labeled": 989,
+          "label_rate": 0.9821251241310824,
+          "transitions": 1007,
+          "exits": 6,
+          "exit_rate": 0.005958291956305859,
+          "direction_f1": 0.5804249344104059
+        },
+        {
+          "start_ms": 1797786000000,
+          "end_ms": 1797789600000,
+          "first_absences": 24,
+          "scheduled": 60,
+          "successful": 53,
+          "clean": 53,
+          "mean_items": 18.452830188679247,
+          "turn": {
+            "scored": 886,
+            "signals": 70,
+            "hits": 11,
+            "events": 93,
+            "precision": 0.15714285714285714,
+            "recall": 0.11827956989247312
+          },
+          "decision": {
+            "scored": 886,
+            "signals": 15,
+            "hits": 4,
+            "events": 387,
+            "precision": 0.26666666666666666,
+            "recall": 0.0103359173126615
+          },
+          "symbols": 23,
+          "windows": 978,
+          "labeled": 942,
+          "label_rate": 0.9631901840490797,
+          "transitions": 939,
+          "exits": 25,
+          "exit_rate": 0.026624068157614485,
+          "direction_f1": 0.5996637500846752
+        },
+        {
+          "start_ms": 1797789600000,
+          "end_ms": 1797793200000,
+          "first_absences": 9,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 14.533333333333333,
+          "turn": {
+            "scored": 825,
+            "signals": 70,
+            "hits": 16,
+            "events": 75,
+            "precision": 0.22857142857142856,
+            "recall": 0.21333333333333335
+          },
+          "decision": {
+            "scored": 825,
+            "signals": 12,
+            "hits": 6,
+            "events": 381,
+            "precision": 0.5,
+            "recall": 0.015748031496062992
+          },
+          "symbols": 22,
+          "windows": 872,
+          "labeled": 840,
+          "label_rate": 0.963302752293578,
+          "transitions": 872,
+          "exits": 8,
+          "exit_rate": 0.009174311926605505,
+          "direction_f1": 0.6426498256732325
+        },
+        {
+          "start_ms": 1797793200000,
+          "end_ms": 1797796800000,
+          "first_absences": 4,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 17.566666666666666,
+          "turn": {
+            "scored": 984,
+            "signals": 89,
+            "hits": 26,
+            "events": 96,
+            "precision": 0.29213483146067415,
+            "recall": 0.2708333333333333
+          },
+          "decision": {
+            "scored": 984,
+            "signals": 20,
+            "hits": 10,
+            "events": 437,
+            "precision": 0.5,
+            "recall": 0.02288329519450801
+          },
+          "symbols": 23,
+          "windows": 1054,
+          "labeled": 1006,
+          "label_rate": 0.9544592030360531,
+          "transitions": 1054,
+          "exits": 8,
+          "exit_rate": 0.007590132827324478,
+          "direction_f1": 0.6052624116734817
+        },
+        {
+          "start_ms": 1797796800000,
+          "end_ms": 1797800400000,
+          "first_absences": 37,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 13.65,
+          "turn": {
+            "scored": 753,
+            "signals": 75,
+            "hits": 15,
+            "events": 80,
+            "precision": 0.2,
+            "recall": 0.1875
+          },
+          "decision": {
+            "scored": 753,
+            "signals": 22,
+            "hits": 11,
+            "events": 382,
+            "precision": 0.5,
+            "recall": 0.028795811518324606
+          },
+          "symbols": 19,
+          "windows": 819,
+          "labeled": 791,
+          "label_rate": 0.9658119658119658,
+          "transitions": 819,
+          "exits": 36,
+          "exit_rate": 0.04395604395604396,
+          "direction_f1": 0.6122556078340179
+        },
+        {
+          "start_ms": 1797800400000,
+          "end_ms": 1797804000000,
+          "first_absences": 24,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 15.6,
+          "turn": {
+            "scored": 868,
+            "signals": 82,
+            "hits": 20,
+            "events": 87,
+            "precision": 0.24390243902439024,
+            "recall": 0.22988505747126436
+          },
+          "decision": {
+            "scored": 868,
+            "signals": 23,
+            "hits": 13,
+            "events": 408,
+            "precision": 0.5652173913043478,
+            "recall": 0.031862745098039214
+          },
+          "symbols": 20,
+          "windows": 936,
+          "labeled": 906,
+          "label_rate": 0.967948717948718,
+          "transitions": 936,
+          "exits": 22,
+          "exit_rate": 0.023504273504273504,
+          "direction_f1": 0.5963691932553901
+        },
+        {
+          "start_ms": 1797804000000,
+          "end_ms": 1797807600000,
+          "first_absences": 9,
+          "scheduled": 60,
+          "successful": 60,
+          "clean": 60,
+          "mean_items": 16.45,
+          "turn": {
+            "scored": 865,
+            "signals": 79,
+            "hits": 16,
+            "events": 84,
+            "precision": 0.20253164556962025,
+            "recall": 0.19047619047619047
+          },
+          "decision": {
+            "scored": 865,
+            "signals": 24,
+            "hits": 6,
+            "events": 451,
+            "precision": 0.25,
+            "recall": 0.013303769401330377
+          },
+          "symbols": 25,
+          "windows": 987,
+          "labeled": 925,
+          "label_rate": 0.9371833839918946,
+          "transitions": 987,
+          "exits": 11,
+          "exit_rate": 0.011144883485309016,
+          "direction_f1": 0.6214982539746208
+        },
+        {
+          "start_ms": 1797807600000,
+          "end_ms": 1797808380000,
+          "first_absences": 7,
+          "scheduled": 13,
+          "successful": 13,
+          "clean": 13,
+          "mean_items": 13.23076923076923,
+          "turn": {
+            "scored": 165,
+            "signals": 13,
+            "hits": 2,
+            "events": 11,
+            "precision": 0.15384615384615385,
+            "recall": 0.18181818181818182
+          },
+          "decision": {
+            "scored": 165,
+            "signals": 4,
+            "hits": 1,
+            "events": 90,
+            "precision": 0.25,
+            "recall": 0.011111111111111112
+          },
+          "symbols": 17,
+          "windows": 172,
+          "labeled": 168,
+          "label_rate": 0.9767441860465116,
+          "transitions": 158,
+          "exits": 3,
+          "exit_rate": 0.0189873417721519,
+          "direction_f1": 0.5745895148880223
+        }
+      ],
+      "log_atr_bp": [
+        {
+          "turn": {
+            "scored": 0,
+            "signals": 0,
+            "hits": 0,
+            "events": 0,
+            "precision": null,
+            "recall": null
+          },
+          "decision": {
+            "scored": 0,
+            "signals": 0,
+            "hits": 0,
+            "events": 0,
+            "precision": null,
+            "recall": null
+          },
+          "symbols": 7,
+          "windows": 1094,
+          "labeled": 1057,
+          "label_rate": 0.9661791590493601,
+          "transitions": 1090,
+          "exits": 19,
+          "exit_rate": 0.01743119266055046,
+          "direction_f1": 0.3333333333333333
+        },
+        {
+          "turn": {
+            "scored": 7620,
+            "signals": 759,
+            "hits": 141,
+            "events": 503,
+            "precision": 0.1857707509881423,
+            "recall": 0.2803180914512923
+          },
+          "decision": {
+            "scored": 7620,
+            "signals": 171,
+            "hits": 78,
+            "events": 3557,
+            "precision": 0.45614035087719296,
+            "recall": 0.021928591509699186
+          },
+          "symbols": 15,
+          "windows": 7868,
+          "labeled": 7620,
+          "label_rate": 0.9684799186578547,
+          "transitions": 7850,
+          "exits": 129,
+          "exit_rate": 0.01643312101910828,
+          "direction_f1": 0.6505434974969574
+        },
+        {
+          "turn": {
+            "scored": 3425,
+            "signals": 411,
+            "hits": 106,
+            "events": 398,
+            "precision": 0.25790754257907544,
+            "recall": 0.2663316582914573
+          },
+          "decision": {
+            "scored": 3425,
+            "signals": 96,
+            "hits": 42,
+            "events": 1795,
+            "precision": 0.4375,
+            "recall": 0.0233983286908078
+          },
+          "symbols": 21,
+          "windows": 3559,
+          "labeled": 3425,
+          "label_rate": 0.96234897443102,
+          "transitions": 3547,
+          "exits": 59,
+          "exit_rate": 0.016633775021144628,
+          "direction_f1": 0.6012053481367194
+        },
+        {
+          "turn": {
+            "scored": 10448,
+            "signals": 602,
+            "hits": 164,
+            "events": 1195,
+            "precision": 0.2724252491694352,
+            "recall": 0.13723849372384936
+          },
+          "decision": {
+            "scored": 10448,
+            "signals": 150,
+            "hits": 51,
+            "events": 4511,
+            "precision": 0.34,
+            "recall": 0.011305697184659722
+          },
+          "symbols": 25,
+          "windows": 10907,
+          "labeled": 10448,
+          "label_rate": 0.9579169340790318,
+          "transitions": 10870,
+          "exits": 211,
+          "exit_rate": 0.019411223551057958,
+          "direction_f1": 0.59604553780511
+        }
+      ],
+      "zero_volume_bars": [
+        {
+          "turn": {
+            "scored": 11408,
+            "signals": 823,
+            "hits": 215,
+            "events": 1317,
+            "precision": 0.26123936816524906,
+            "recall": 0.16324981017463933
+          },
+          "decision": {
+            "scored": 11408,
+            "signals": 188,
+            "hits": 69,
+            "events": 5180,
+            "precision": 0.3670212765957447,
+            "recall": 0.01332046332046332
+          },
+          "symbols": 21,
+          "windows": 11922,
+          "labeled": 11408,
+          "label_rate": 0.9568864284516021,
+          "transitions": 11884,
+          "exits": 225,
+          "exit_rate": 0.018933019185459442,
+          "direction_f1": 0.5947819686270257
+        },
+        {
+          "turn": {
+            "scored": 2514,
+            "signals": 288,
+            "hits": 81,
+            "events": 319,
+            "precision": 0.28125,
+            "recall": 0.25391849529780564
+          },
+          "decision": {
+            "scored": 2514,
+            "signals": 70,
+            "hits": 31,
+            "events": 1231,
+            "precision": 0.44285714285714284,
+            "recall": 0.025182778229082048
+          },
+          "symbols": 14,
+          "windows": 2591,
+          "labeled": 2514,
+          "label_rate": 0.970281744500193,
+          "transitions": 2585,
+          "exits": 34,
+          "exit_rate": 0.013152804642166345,
+          "direction_f1": 0.588368705953428
+        },
+        {
+          "turn": {
+            "scored": 7571,
+            "signals": 661,
+            "hits": 115,
+            "events": 460,
+            "precision": 0.17397881996974282,
+            "recall": 0.25
+          },
+          "decision": {
+            "scored": 7571,
+            "signals": 159,
+            "hits": 71,
+            "events": 3452,
+            "precision": 0.44654088050314467,
+            "recall": 0.020567786790266513
+          },
+          "symbols": 15,
+          "windows": 8915,
+          "labeled": 8628,
+          "label_rate": 0.967807066741447,
+          "transitions": 8888,
+          "exits": 159,
+          "exit_rate": 0.01788928892889289,
+          "direction_f1": 0.6745562449679898
+        }
+      ],
+      "exits_per_symbol": [
+        {
+          "turn": {
+            "scored": 0,
+            "signals": 0,
+            "hits": 0,
+            "events": 0,
+            "precision": null,
+            "recall": null
+          },
+          "decision": {
+            "scored": 0,
+            "signals": 0,
+            "hits": 0,
+            "events": 0,
+            "precision": null,
+            "recall": null
+          },
+          "symbols": 0,
+          "windows": 0,
+          "labeled": 0,
+          "label_rate": null,
+          "transitions": 0,
+          "exits": 0,
+          "exit_rate": null,
+          "direction_f1": null
+        },
+        {
+          "turn": {
+            "scored": 0,
+            "signals": 0,
+            "hits": 0,
+            "events": 0,
+            "precision": null,
+            "recall": null
+          },
+          "decision": {
+            "scored": 0,
+            "signals": 0,
+            "hits": 0,
+            "events": 0,
+            "precision": null,
+            "recall": null
+          },
+          "symbols": 0,
+          "windows": 0,
+          "labeled": 0,
+          "label_rate": null,
+          "transitions": 0,
+          "exits": 0,
+          "exit_rate": null,
+          "direction_f1": null
+        },
+        {
+          "turn": {
+            "scored": 21493,
+            "signals": 1772,
+            "hits": 411,
+            "events": 2096,
+            "precision": 0.231941309255079,
+            "recall": 0.19608778625954199
+          },
+          "decision": {
+            "scored": 21493,
+            "signals": 417,
+            "hits": 171,
+            "events": 9863,
+            "precision": 0.41007194244604317,
+            "recall": 0.017337524079894556
+          },
+          "symbols": 28,
+          "windows": 23428,
+          "labeled": 22550,
+          "label_rate": 0.9625234761823459,
+          "transitions": 23357,
+          "exits": 418,
+          "exit_rate": 0.01789613392130839,
+          "direction_f1": 0.6262249969250614
+        }
+      ],
+      "clean_polls": 1432,
+      "clean_pairs": 1428,
+      "panel_symbols": 28,
+      "panel_windows": 23428,
+      "before_first": 1022,
+      "after_last": 582,
+      "inside": 15064,
+      "complete_gaps": 387,
+      "median_gap_minutes": 2.0,
+      "gaps_64m": 101,
+      "total": {
+        "turn": {
+          "scored": 21493,
+          "signals": 1772,
+          "hits": 411,
+          "events": 2096,
+          "precision": 0.231941309255079,
+          "recall": 0.19608778625954199
+        },
+        "decision": {
+          "scored": 21493,
+          "signals": 417,
+          "hits": 171,
+          "events": 9863,
+          "precision": 0.41007194244604317,
+          "recall": 0.017337524079894556
+        },
+        "symbols": 28,
+        "windows": 23428,
+        "labeled": 22550,
+        "label_rate": 0.9625234761823459,
+        "transitions": 23357,
+        "exits": 418,
+        "exit_rate": 0.01789613392130839,
+        "direction_f1": 0.6262249969250614
+      }
+    },
+    "turn": {
+      "symbols": 28,
+      "windows": 21493,
+      "min": 415,
+      "median": 814.0,
+      "max": 1102,
+      "under_60": 0,
+      "precision": 0.23264298671781786,
+      "recall": 0.1915687431802435,
+      "unlabeled": 841,
+      "unscored_signals": 64,
+      "excluded_known_invalid": 0,
+      "possible_extra_hits": 21,
+      "possible_extra_misses": 116,
+      "bounds": {
+        "precision": [
+          0.2238562091503268,
+          0.23529411764705882
+        ],
+        "recall": [
+          0.18580470162748644,
+          0.20406235238545112
+        ],
+        "ticker_fp_hour": [
+          3.6494163250689,
+          3.7069426991366683
+        ]
+      }
+    },
+    "decision": {
+      "symbols": 28,
+      "windows": 21493,
+      "min": 415,
+      "median": 814.0,
+      "max": 1102,
+      "under_60": 0,
+      "precision": 0.40212054331373726,
+      "recall": 0.017083310953273735,
+      "unlabeled": 841,
+      "unscored_signals": 15,
+      "excluded_known_invalid": 0,
+      "possible_extra_hits": 15,
+      "possible_extra_misses": 841,
+      "bounds": {
+        "precision": [
+          0.3958333333333333,
+          0.4305555555555556
+        ],
+        "recall": [
+          0.015975336322869956,
+          0.018829722615914153
+        ],
+        "ticker_fp_hour": [
+          0.6615993591382775,
+          0.7084893984360162
+        ]
+      }
+    }
+  },
+  "received_ms_p50": 36182.0,
+  "created_ms_p95": 38602.0,
+  "committed_before_next_close": 23428,
+  "committed_after_horizon": 0,
+  "unknown_commit": 0,
+  "before_start": 0,
+  "momentum_f1": 0.597301866599473,
+  "momentum_n": 22550,
+  "all_turn_hits": 569,
+  "all_turn_issued": 1772,
+  "all_turn_precision": 0.3211060948081264
+}

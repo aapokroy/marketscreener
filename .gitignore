@@ -1,5 +1,6 @@
 *.cbm
 *.sqlite*
+polls.jsonl
 *.pkl
 *.zip
 *.csv.gz
